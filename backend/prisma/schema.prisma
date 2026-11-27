@@ -1,0 +1,179 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  VENUE_MANAGER
+  EVENT_ORGANIZER
+  ATTENDEE
+}
+
+model User {
+  id            String         @id @default(uuid()) @db.Uuid
+  name          String
+  email         String         @unique
+  passwordHash  String
+  role          Role
+  phone         String?
+  isActive      Boolean        @default(true)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  refreshTokens RefreshToken[]
+  venues        Venue[]
+  events        Event[]
+  bookings      Booking[]
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+enum EventStatus {
+  DRAFT
+  PENDING_APPROVAL
+  SCHEDULED
+  REJECTED
+  CANCELLED
+}
+
+enum TicketTier {
+  REGULAR
+  VIP
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  WAITLISTED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum TicketStatus {
+  VALID
+  USED
+  CANCELLED
+}
+
+model Venue {
+  id           String              @id @default(uuid()) @db.Uuid
+  managerId    String              @db.Uuid
+  manager      User                @relation(fields: [managerId], references: [id], onDelete: Restrict)
+  name         String
+  address      String
+  city         String
+  capacity     Int
+  description  String?
+  isActive     Boolean             @default(true)
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  availability VenueAvailability[]
+  events       Event[]
+
+  @@index([managerId])
+}
+
+model VenueAvailability {
+  id        String   @id @default(uuid()) @db.Uuid
+  venueId   String   @db.Uuid
+  venue     Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  startsAt  DateTime
+  endsAt    DateTime
+  createdAt DateTime @default(now())
+
+  @@index([venueId, startsAt])
+}
+
+model Event {
+  id                String      @id @default(uuid()) @db.Uuid
+  organizerId       String      @db.Uuid
+  organizer         User        @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  title             String
+  description       String?
+  expectedAttendees Int
+  durationMinutes   Int
+  ticketPrice       Decimal     @default(0) @db.Decimal(10, 2)
+  vipTicketPrice    Decimal?    @db.Decimal(10, 2)
+  windowStart       DateTime?
+  windowEnd         DateTime?
+  venueId           String?     @db.Uuid
+  venue             Venue?      @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  startsAt          DateTime?
+  endsAt            DateTime?
+  status            EventStatus @default(DRAFT)
+  rejectionReason   String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  bookings          Booking[]
+  tickets           Ticket[]
+
+  @@index([organizerId])
+  @@index([venueId, startsAt])
+  @@index([status])
+}
+
+model Booking {
+  id          String        @id @default(uuid()) @db.Uuid
+  eventId     String        @db.Uuid
+  event       Event         @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  attendeeId  String        @db.Uuid
+  attendee    User          @relation(fields: [attendeeId], references: [id], onDelete: Restrict)
+  seats       Int
+  tier        TicketTier    @default(REGULAR)
+  status      BookingStatus @default(PENDING)
+  totalAmount Decimal       @db.Decimal(10, 2)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  payment     Payment?
+  tickets     Ticket[]
+
+  @@index([eventId, status])
+  @@index([attendeeId])
+}
+
+model Payment {
+  id         String        @id @default(uuid()) @db.Uuid
+  bookingId  String        @unique @db.Uuid
+  booking    Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount     Decimal       @db.Decimal(10, 2)
+  status     PaymentStatus @default(PENDING)
+  reference  String?       @unique
+  paidAt     DateTime?
+  refundedAt DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+}
+
+model Ticket {
+  id        String       @id @default(uuid()) @db.Uuid
+  bookingId String       @db.Uuid
+  booking   Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  eventId   String       @db.Uuid
+  event     Event        @relation(fields: [eventId], references: [id], onDelete: Restrict)
+  code      String       @unique
+  status    TicketStatus @default(VALID)
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([bookingId])
+  @@index([eventId, status])
+}
