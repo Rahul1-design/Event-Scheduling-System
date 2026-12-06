@@ -18,7 +18,7 @@ const variants: Record<Variant, string> = {
 const sizes = { md: "h-11 px-4 text-sm", sm: "h-9 px-3 text-sm" };
 
 export function buttonClasses(variant: Variant = "primary", size: "md" | "sm" = "md", extra = ""): string {
-  return `inline-flex items-center justify-center rounded-md font-medium disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${extra}`;
+  return `inline-flex items-center justify-center rounded font-semibold disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${extra}`;
 }
 
 export function Button({

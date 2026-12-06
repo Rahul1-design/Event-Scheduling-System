@@ -1,7 +1,7 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const control =
-  "rounded-md border border-line bg-surface px-3 text-ink outline-none focus:border-accent disabled:bg-canvas disabled:text-muted";
+  "rounded border border-line bg-surface px-3 text-ink outline-none focus:border-accent disabled:bg-canvas disabled:text-muted";
 
 type FieldShellProps = { label: string; hint?: string; children: ReactNode; htmlFor?: string };
 

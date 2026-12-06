@@ -21,7 +21,7 @@ import { useQuery } from "@/lib/useQuery";
 
 function EventCard({ event }: { event: EventItem }) {
   return (
-    <Link href={`/events/${event.id}`} className="block h-full rounded-lg border border-line bg-surface p-4 hover:border-accent">
+    <Link href={`/events/${event.id}`} className="block h-full rounded-md border border-line bg-surface p-4 hover:border-accent">
       <div className="flex items-start justify-between gap-2">
         <h2 className="font-semibold text-ink">{event.title}</h2>
         <StatusBadge status={event.status} />

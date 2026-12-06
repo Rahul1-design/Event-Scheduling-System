@@ -40,7 +40,7 @@ function TicketsContent() {
           ) : (
             <ul className="grid gap-4 md:grid-cols-2">
               {tickets.map((t) => (
-                <li key={t.id} className="rounded-lg border border-line bg-surface">
+                <li key={t.id} className="rounded-md border border-line bg-surface">
                   <div className="flex items-start justify-between gap-2 border-b border-dashed border-line p-4">
                     <div>
                       <Link href={`/events/${t.event.id}`} className="font-semibold text-accent-strong hover:underline">{t.event.title}</Link>

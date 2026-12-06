@@ -44,7 +44,7 @@ function UsersContent() {
           users.length === 0 ? (
             <EmptyState title="No users match" description="Try a different search or role." />
           ) : (
-            <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+            <div className="overflow-x-auto rounded-md border border-line bg-surface">
               <table className="w-full min-w-[34rem] text-left text-sm">
                 <thead className="border-b border-line text-muted">
                   <tr>

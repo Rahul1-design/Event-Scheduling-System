@@ -1,32 +1,42 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #eef1f5;
+  --color-canvas: #f2f3f8;
   --color-surface: #ffffff;
-  --color-ink: #17202e;
-  --color-muted: #566176;
-  --color-line: #d5dbe5;
-  --color-accent: #0b6e75;
-  --color-accent-strong: #08555b;
-  --color-accent-soft: #dff1f2;
-  --color-danger: #b42318;
-  --color-danger-soft: #fdecea;
-  --color-ok: #1a7f4b;
-  --color-ok-soft: #e3f4ea;
-  --color-caution: #8a5300;
-  --color-caution-soft: #fdf0d8;
-  --font-sans: var(--font-public-sans), system-ui, sans-serif;
+  --color-ink: #1c2547;
+  --color-muted: #555a7a;
+  --color-line: #d9dce8;
+  --color-accent: #2a3690;
+  --color-accent-strong: #1e2870;
+  --color-accent-soft: #e6e8f8;
+  --color-marigold: #f2b01e;
+  --color-marigold-soft: #fdf0c9;
+  --color-danger: #b3203f;
+  --color-danger-soft: #fbe7ec;
+  --color-ok: #1b7a4b;
+  --color-ok-soft: #e2f3ea;
+  --color-caution: #6b4a00;
+  --color-caution-soft: #fdf0c9;
+  --font-sans: var(--font-source-sans), system-ui, sans-serif;
+  --font-display: var(--font-archivo-narrow), "Arial Narrow", system-ui, sans-serif;
 }
 
 body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
+  font-size: 1.0625rem;
+  line-height: 1.55;
 }
 
 :focus-visible {
   outline: 2px solid var(--color-accent);
   outline-offset: 2px;
+}
+
+/* The header is dark, so its focus ring must be light to stay visible. */
+.site-header :focus-visible {
+  outline-color: var(--color-marigold);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -36,12 +46,25 @@ body {
   }
 }
 
-/* Booked time on the venue timeline: diagonal hatching reads as "taken". */
+/* Booked time: diagonal hatching in crimson reads as "taken". */
 .hatched {
   background-image: repeating-linear-gradient(
     135deg,
-    var(--color-ink) 0 2px,
+    var(--color-danger) 0 2px,
     transparent 2px 6px
   );
-  opacity: 0.55;
+  opacity: 0.75;
+}
+
+/* Small logo mark: a free slot (marigold outline) with a booked stripe fill. */
+.mark {
+  display: inline-block;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--color-marigold);
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--color-marigold) 0 2px,
+    transparent 2px 5px
+  );
 }

@@ -44,19 +44,24 @@ export function SiteHeader() {
   }
 
   const linkClass = (href: string) =>
-    `rounded-md px-2.5 py-1.5 ${pathname === href || pathname.startsWith(`${href}/`) ? "bg-accent-soft font-medium text-accent-strong" : "text-ink hover:bg-canvas"}`;
+    `border-b-[3px] px-1 py-1.5 ${
+      pathname === href || pathname.startsWith(`${href}/`)
+        ? "border-marigold font-semibold text-white"
+        : "border-transparent text-white/80 hover:border-white/40 hover:text-white"
+    }`;
 
   return (
-    <header className="border-b border-line bg-surface">
+    <header className="site-header bg-ink text-white">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center justify-between gap-4">
-          <Link href={user ? "/dashboard" : "/"} className="text-base font-semibold text-ink">
+          <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-white">
+            <span className="mark" aria-hidden />
             Event Scheduling
           </Link>
-          {ready && user ? <span className="text-xs text-muted lg:hidden">{roleLabel[user.role]}</span> : null}
+          {ready && user ? <span className="text-xs text-white/70 lg:hidden">{roleLabel[user.role]}</span> : null}
         </div>
-        <nav aria-label="Main" className="flex flex-wrap items-center gap-1 text-sm">
-          {!ready ? <span className="text-muted">Checking session...</span> : null}
+        <nav aria-label="Main" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem]">
+          {!ready ? <span className="text-white/70">Checking session...</span> : null}
           {ready && user ? (
             <>
               {navByRole[user.role].map((item) => (
@@ -64,11 +69,11 @@ export function SiteHeader() {
                   {item.label}
                 </Link>
               ))}
-              <span className="mx-2 hidden h-5 w-px bg-line lg:block" aria-hidden />
+              <span className="mx-2 hidden h-5 w-px bg-white/25 lg:block" aria-hidden />
               <Link href="/account" className={linkClass("/account")}>
                 {user.name}
               </Link>
-              <button type="button" onClick={() => void signOut()} className="rounded-md px-2.5 py-1.5 text-ink hover:bg-canvas">
+              <button type="button" onClick={() => void signOut()} className="border-b-[3px] border-transparent px-1 py-1.5 text-white/80 hover:border-white/40 hover:text-white">
                 Sign out
               </button>
             </>

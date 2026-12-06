@@ -47,7 +47,7 @@ function VerifyContent() {
         </form>
       </Card>
       {result ? (
-        <div role="status" className={`rounded-lg border p-4 ${outcomes[result.result].tone}`}>
+        <div role="status" className={`rounded-md border p-4 ${outcomes[result.result].tone}`}>
           <p className="font-semibold">{outcomes[result.result].title}</p>
           {result.ticket ? (
             <dl className="mt-2 grid gap-1 text-sm">

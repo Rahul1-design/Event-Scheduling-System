@@ -1,6 +1,15 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { api, ApiError, type ApiOptions } from "./api";
 import type { AuthSession, AuthUser, RoleName } from "./types";
 
@@ -47,7 +56,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    */
   const refreshSession = useCallback((): Promise<AuthSession> => {
     if (!refreshInFlight.current) {
-      refreshInFlight.current = api<AuthSession>("/auth/refresh", { method: "POST" })
+      refreshInFlight.current = api<AuthSession>("/auth/refresh", {
+        method: "POST",
+      })
         .then((session) => {
           applySession(session);
           return session;
@@ -76,7 +87,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [refreshSession]);
 
   const request = useCallback(
-    async <T,>(path: string, options: Omit<ApiOptions, "token"> = {}): Promise<T> => {
+    async <T,>(
+      path: string,
+      options: Omit<ApiOptions, "token"> = {},
+    ): Promise<T> => {
       try {
         return await api<T>(path, { ...options, token: tokenRef.current });
       } catch (error) {
@@ -98,10 +112,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       request,
       updateUser: setUser,
       async login(email, password) {
-        applySession(await api<AuthSession>("/auth/login", { method: "POST", body: { email, password } }));
+        applySession(
+          await api<AuthSession>("/auth/login", {
+            method: "POST",
+            body: { email, password },
+          }),
+        );
       },
       async register(input) {
-        applySession(await api<AuthSession>("/auth/register", { method: "POST", body: input }));
+        applySession(
+          await api<AuthSession>("/auth/register", {
+            method: "POST",
+            body: input,
+          }),
+        );
       },
       async logout() {
         try {
@@ -117,10 +141,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
+const subscribeNever = () => () => {};
+
+/**
+ * True only after the component has hydrated. During hydration React uses the
+ * server snapshot (false), so the first client render matches the server HTML.
+ */
+function useHydrated(): boolean {
+  return useSyncExternalStore(
+    subscribeNever,
+    () => true,
+    () => false,
+  );
+}
+
 export function useAuth(): AuthContextValue {
   const value = useContext(AuthContext);
+  const hydrated = useHydrated();
   if (!value) {
     throw new Error("useAuth must be used within AuthProvider");
   }
-  return value;
+  // The server always renders the signed-out, not-ready state. A Suspense
+  // boundary can hydrate after the session check finished, so each consumer
+  // reports that same state until it has hydrated itself.
+  return hydrated
+    ? value
+    : { ...value, ready: false, user: null, accessToken: null };
 }

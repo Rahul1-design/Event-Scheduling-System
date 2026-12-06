@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Public_Sans } from "next/font/google";
+import { Archivo_Narrow, Source_Sans_3 } from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
 import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
-const publicSans = Public_Sans({
-  variable: "--font-public-sans",
+const sourceSans = Source_Sans_3({
+  variable: "--font-source-sans",
+  subsets: ["latin"],
+});
+
+const archivoNarrow = Archivo_Narrow({
+  variable: "--font-archivo-narrow",
   subsets: ["latin"],
 });
 
@@ -17,13 +22,20 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${publicSans.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${sourceSans.variable} ${archivoNarrow.variable} h-full antialiased`}
+    >
       <body className="min-h-full">
         <AuthProvider>
-          <Suspense fallback={<div className="h-[3.25rem] border-b border-line bg-surface" />}>
+          <Suspense
+            fallback={<div className="site-header h-[3.5rem] bg-ink" />}
+          >
             <SiteHeader />
           </Suspense>
-          <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">{children}</main>
+          <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
+            {children}
+          </main>
         </AuthProvider>
       </body>
     </html>

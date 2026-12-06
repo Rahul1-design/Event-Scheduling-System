@@ -33,8 +33,8 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <PageHeader title="Sign in" description="Use your account to continue. The access token stays in memory for this tab." />
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+      <PageHeader title="Sign in" description="Sign in with your email and password." />
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:p-6">
         {error ? <ErrorState message={error} /> : null}
         <TextField
           label="Email"

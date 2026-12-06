@@ -38,9 +38,9 @@ export default function RegisterPage() {
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <PageHeader
         title="Create account"
-        description="Organizers and attendees can register here. Venue manager accounts are created from the seed script."
+        description="Choose whether you will organize events or book seats. Venue manager accounts are created by the system administrator."
       />
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-lg border border-slate-200 bg-white p-4 sm:p-6">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:p-6">
         {error ? <ErrorState message={error} /> : null}
         <TextField
           label="Name"
@@ -70,14 +70,14 @@ export default function RegisterPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <label className="flex flex-col gap-1.5 text-sm text-slate-700" htmlFor="role">
+        <label className="flex flex-col gap-1.5 text-sm text-ink" htmlFor="role">
           <span className="font-medium">Role</span>
           <select
             id="role"
             name="role"
             value={role}
             onChange={(event) => setRole(event.target.value as typeof role)}
-            className="h-11 rounded-md border border-slate-300 bg-white px-3 text-slate-900"
+            className="h-11 rounded-md border border-line bg-surface px-3 text-ink"
           >
             <option value="ATTENDEE">Attendee</option>
             <option value="EVENT_ORGANIZER">Event organizer</option>
