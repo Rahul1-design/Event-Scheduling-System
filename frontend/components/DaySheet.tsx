@@ -39,7 +39,7 @@ function judge(start: number, length: number): Verdict {
 }
 
 const verdictStyle: Record<Verdict["kind"], string> = {
-  free: "border-accent bg-accent text-white",
+  free: "border-[#244b7a] bg-[#6b9fe8] text-[#14233b]",
   clash: "border-danger bg-danger text-white",
   closed: "border-danger bg-danger text-white",
 };
@@ -54,7 +54,7 @@ export function DaySheet() {
   return (
     <div className="min-w-0 rounded-md border border-line bg-surface p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl font-bold tracking-tight">Grand Hall, Saturday</h2>
+        <h2 className="font-display text-xl font-bold tracking-tight text-ink">Grand Hall, Saturday</h2>
         <p className="text-sm text-muted">Open {pad(OPEN)} to {pad(CLOSE)}</p>
       </div>
       <p className="mt-1 text-sm text-muted">Pick when your event starts and how long it runs.</p>
@@ -62,7 +62,7 @@ export function DaySheet() {
       <div className="mt-4 overflow-x-auto pb-1">
         <div className="min-w-[30rem]">
           <div className="relative">
-            <div className="grid grid-cols-12 overflow-hidden rounded-sm border border-line bg-marigold-soft">
+            <div className="grid grid-cols-12 overflow-hidden rounded-sm border border-line bg-accent-soft">
               {HOURS.map((hour) => {
                 const booked = BOOKED.some((b) => hour >= b.start && hour < b.end);
                 return (
@@ -72,7 +72,7 @@ export function DaySheet() {
                     onClick={() => setStart(hour)}
                     aria-pressed={start === hour}
                     aria-label={`Start at ${pad(hour)}${booked ? ", during an existing booking" : ""}`}
-                    className="relative h-20 border-l border-line/70 first:border-l-0 hover:bg-marigold/40"
+                    className="relative h-20 border-l border-line/70 first:border-l-0 hover:bg-accent/30"
                   >
                     {booked ? <span className="hatched absolute inset-0" aria-hidden /> : null}
                   </button>
@@ -115,7 +115,7 @@ export function DaySheet() {
           ))}
         </div>
         <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legend">
-          <li className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm border border-marigold bg-marigold-soft" /> Open</li>
+          <li className="flex items-center gap-1.5"><span className="h-3 w-5 rounded-sm border border-accent bg-accent-soft" /> Open</li>
           <li className="flex items-center gap-1.5"><span className="hatched h-3 w-5 rounded-sm border border-line" /> Booked</li>
         </ul>
       </div>

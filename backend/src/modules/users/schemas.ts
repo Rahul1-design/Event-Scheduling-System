@@ -18,7 +18,7 @@ export const changePasswordSchema = z
   });
 
 export const listUsersQuery = z.object({
-  role: z.enum(["VENUE_MANAGER", "EVENT_ORGANIZER", "ATTENDEE"]).optional(),
+  role: z.enum(["ADMIN", "VENUE_MANAGER", "EVENT_ORGANIZER", "ATTENDEE"]).optional(),
   search: z.string().trim().min(1).max(80).optional(),
 });
 

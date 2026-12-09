@@ -5,6 +5,7 @@ import { PrismaClient, Role } from "@prisma/client";
 const prisma = new PrismaClient();
 
 const demoUsers = [
+  { name: "System Admin", email: "admin@events.local", role: Role.ADMIN },
   { name: "Venue Manager", email: "manager@events.local", role: Role.VENUE_MANAGER },
   { name: "Demo Organizer", email: "organizer@events.local", role: Role.EVENT_ORGANIZER },
   { name: "Demo Attendee", email: "attendee@events.local", role: Role.ATTENDEE },

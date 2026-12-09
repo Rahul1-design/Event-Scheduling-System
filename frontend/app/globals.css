@@ -1,42 +1,64 @@
 @import "tailwindcss";
 
 @theme {
-  --color-canvas: #f2f3f8;
+  --color-canvas: #f4f7fc;
   --color-surface: #ffffff;
-  --color-ink: #1c2547;
-  --color-muted: #555a7a;
-  --color-line: #d9dce8;
-  --color-accent: #2a3690;
-  --color-accent-strong: #1e2870;
-  --color-accent-soft: #e6e8f8;
-  --color-marigold: #f2b01e;
-  --color-marigold-soft: #fdf0c9;
-  --color-danger: #b3203f;
-  --color-danger-soft: #fbe7ec;
-  --color-ok: #1b7a4b;
-  --color-ok-soft: #e2f3ea;
-  --color-caution: #6b4a00;
-  --color-caution-soft: #fdf0c9;
+  --color-ink: #192b45;
+  --color-body: #40516a;
+  --color-muted: #718096;
+  --color-line: #dce5f0;
+  --color-nav: #14233b;
+  --color-primary: #244b7a;
+  --color-primary-strong: #193b65;
+  --color-accent: #6b9fe8;
+  --color-accent-strong: #3d6fb8;
+  --color-accent-soft: #eaf1fa;
+  --color-frost: #a8c9ed;
+  --color-danger: #b4233a;
+  --color-danger-soft: #fbe9ec;
+  --color-ok: #1f7a6b;
+  --color-ok-soft: #e2f3ef;
+  --color-caution: #3d6fb8;
+  --color-caution-soft: #e6eef9;
   --font-sans: var(--font-source-sans), system-ui, sans-serif;
   --font-display: var(--font-archivo-narrow), "Arial Narrow", system-ui, sans-serif;
 }
 
 body {
-  background: var(--color-canvas);
-  color: var(--color-ink);
+  background-color: var(--color-canvas);
+  background-image: linear-gradient(180deg, #eaf1fb 0%, #f4f7fc 34%, #fbfcfe 100%);
+  background-attachment: fixed;
+  color: var(--color-body);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
   line-height: 1.55;
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent);
+  outline: 2px solid var(--color-accent-strong);
   outline-offset: 2px;
 }
 
-/* The header is dark, so its focus ring must be light to stay visible. */
+/* The header is dark navy, so its focus ring must be light to stay visible. */
 .site-header :focus-visible {
-  outline-color: var(--color-marigold);
+  outline-color: var(--color-frost);
+}
+
+.site-header {
+  position: relative;
+  /* Solid, opaque navy so the snowfall never shows through the bar. */
+  background-color: #14233b;
+  color: #ffffff;
+  /* Above the fixed snowfall canvas (z-0) and the page content (z-10). */
+  z-index: 50;
+  border-bottom: 1px solid #2c4466;
+  box-shadow: 0 1px 0 rgba(20, 35, 59, 0.2);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8492a6;
+  opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -46,25 +68,25 @@ body {
   }
 }
 
-/* Booked time: diagonal hatching in crimson reads as "taken". */
+/* Booked time: diagonal hatching reads as "taken". */
 .hatched {
   background-image: repeating-linear-gradient(
     135deg,
     var(--color-danger) 0 2px,
     transparent 2px 6px
   );
-  opacity: 0.75;
+  opacity: 0.7;
 }
 
-/* Small logo mark: a free slot (marigold outline) with a booked stripe fill. */
+/* Small logo mark: a free slot (icy outline) with a booked stripe fill. */
 .mark {
   display: inline-block;
   width: 1.1rem;
   height: 1.1rem;
-  border: 2px solid var(--color-marigold);
+  border: 2px solid var(--color-frost);
   background-image: repeating-linear-gradient(
     135deg,
-    var(--color-marigold) 0 2px,
+    var(--color-accent) 0 2px,
     transparent 2px 5px
   );
 }

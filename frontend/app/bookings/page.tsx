@@ -42,7 +42,7 @@ function BookingsContent() {
                 const payable = b.status === "CONFIRMED" && (b.payment?.status === "PENDING" || b.payment?.status === "FAILED");
                 const cancellable = b.status !== "CANCELLED" && b.tickets.every((t) => t.status !== "USED");
                 return (
-                  <li key={b.id} className="rounded-md border border-line bg-surface p-4">
+                  <li key={b.id} className="rounded-xl border border-line bg-surface p-4 shadow-sm">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <Link href={`/events/${b.event.id}`} className="font-semibold text-accent-strong hover:underline">{b.event.title}</Link>

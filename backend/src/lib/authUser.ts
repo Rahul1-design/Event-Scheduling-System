@@ -1,4 +1,4 @@
-export const roles = ["VENUE_MANAGER", "EVENT_ORGANIZER", "ATTENDEE"] as const;
+export const roles = ["ADMIN", "VENUE_MANAGER", "EVENT_ORGANIZER", "ATTENDEE"] as const;
 
 export type RoleName = (typeof roles)[number];
 

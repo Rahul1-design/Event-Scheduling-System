@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/Button";
+import { Card, SectionTitle } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { SelectField, TextField } from "@/components/fields";
@@ -14,7 +15,21 @@ import type { ManagedUser } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 import { useQuery } from "@/lib/useQuery";
 
-const roleNames = { VENUE_MANAGER: "Venue manager", EVENT_ORGANIZER: "Event organizer", ATTENDEE: "Attendee" } as const;
+const roleNames = { ADMIN: "Administrator", VENUE_MANAGER: "Venue manager", EVENT_ORGANIZER: "Event organizer", ATTENDEE: "Attendee" } as const;
+
+type AuditEntry = {
+  id: string;
+  action: string;
+  targetId: string | null;
+  details: { isActive?: boolean } | null;
+  createdAt: string;
+  actor: { id: string; name: string; email: string } | null;
+};
+
+const actionLabels: Record<string, string> = {
+  "user.activated": "reactivated an account",
+  "user.deactivated": "deactivated an account",
+};
 
 function UsersContent() {
   const { user: me, request } = useAuth();
@@ -24,11 +39,12 @@ function UsersContent() {
   if (search.trim()) params.set("search", search.trim());
   if (role) params.set("role", role);
   const query = useQuery<{ users: ManagedUser[] }>(`/users${params.size ? `?${params}` : ""}`);
+  const audit = useQuery<{ entries: AuditEntry[] }>(`/users/audit`);
   const action = useAction();
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Users" description="Venue managers can deactivate accounts. Deactivated users are signed out and cannot sign in." />
+      <PageHeader title="Users" description="Administrators can deactivate accounts. Deactivated users are signed out and cannot sign in. Every action is recorded below." />
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label="Search name or email" name="search" value={search} onChange={(e) => setSearch(e.target.value)} />
         <SelectField label="Role" name="role" value={role} onChange={(e) => setRole(e.target.value)}>
@@ -44,7 +60,7 @@ function UsersContent() {
           users.length === 0 ? (
             <EmptyState title="No users match" description="Try a different search or role." />
           ) : (
-            <div className="overflow-x-auto rounded-md border border-line bg-surface">
+            <div className="overflow-x-auto rounded-xl border border-line bg-surface shadow-sm">
               <table className="w-full min-w-[34rem] text-left text-sm">
                 <thead className="border-b border-line text-muted">
                   <tr>
@@ -77,13 +93,35 @@ function UsersContent() {
           )
         }
       </Query>
+      <Card>
+        <SectionTitle>Recent admin activity</SectionTitle>
+        <Query query={audit}>
+          {({ entries }) =>
+            entries.length === 0 ? (
+              <p className="text-sm text-muted">No account changes have been recorded yet.</p>
+            ) : (
+              <ul className="divide-y divide-line text-sm">
+                {entries.map((entry) => (
+                  <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                    <span>
+                      <strong className="text-ink">{entry.actor?.name ?? "Deleted admin"}</strong>{" "}
+                      <span className="text-muted">{actionLabels[entry.action] ?? entry.action}</span>
+                    </span>
+                    <span className="text-xs text-muted">{new Date(entry.createdAt).toLocaleString()}</span>
+                  </li>
+                ))}
+              </ul>
+            )
+          }
+        </Query>
+      </Card>
     </div>
   );
 }
 
 export default function UsersPage() {
   return (
-    <Protected roles={["VENUE_MANAGER"]}>
+    <Protected roles={["ADMIN"]}>
       <UsersContent />
     </Protected>
   );

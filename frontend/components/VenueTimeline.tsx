@@ -58,7 +58,7 @@ export function VenueTimeline({ availability, busy, proposed = null, maxDays = 1
     <div className="flex flex-col gap-3">
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted" aria-label="Legend">
         <li className="flex items-center gap-1.5">
-          <span className="h-3 w-5 rounded-sm border border-marigold bg-marigold-soft" /> Open
+          <span className="h-3 w-5 rounded-sm border border-accent bg-accent-soft" /> Open
         </li>
         <li className="flex items-center gap-1.5">
           <span className="hatched h-3 w-5 rounded-sm border border-line" /> Booked
@@ -86,7 +86,7 @@ export function VenueTimeline({ availability, busy, proposed = null, maxDays = 1
                 className="relative h-7 overflow-hidden rounded-sm border border-line bg-canvas"
               >
                 {windows.map((w) => (
-                  <span key={`a${w.start}`} className="absolute inset-y-0 bg-marigold-soft" style={{ left: `${w.left}%`, width: `${w.width}%` }} />
+                  <span key={`a${w.start}`} className="absolute inset-y-0 bg-accent-soft" style={{ left: `${w.left}%`, width: `${w.width}%` }} />
                 ))}
                 {taken.map((t) => (
                   <span key={`b${t.start}`} className="hatched absolute inset-y-0" style={{ left: `${t.left}%`, width: `${t.width}%` }} />

@@ -21,3 +21,7 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 export const setStatus = asyncHandler(async (req: Request, res: Response) => {
   res.json({ user: await userService.setUserStatus(currentUser(req), String(req.params.id), req.body.isActive) });
 });
+
+export const audit = asyncHandler(async (_req: Request, res: Response) => {
+  res.json({ entries: await userService.listAuditLogs() });
+});

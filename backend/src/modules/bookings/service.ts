@@ -6,6 +6,8 @@ import type { AuthUser } from "../../lib/authUser";
 import { AppError, notFound } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import { createTicketCode } from "../../lib/ticketCode";
+import { eventResource } from "../../policy/permissions";
+import { can } from "../../policy/policy";
 import { getStaffEvent } from "../events/access";
 import type { CreateBookingInput, PayBookingInput } from "./schemas";
 
@@ -91,9 +93,11 @@ export async function listMyBookings(user: AuthUser) {
 export async function getBooking(user: AuthUser, id: string) {
   const booking = await loadBooking(id);
   if (booking.attendeeId === user.id) return booking;
-  const isStaff =
-    (user.role === "EVENT_ORGANIZER" && booking.event.organizerId === user.id) ||
-    (user.role === "VENUE_MANAGER" && booking.event.venue?.managerId === user.id);
+  const isStaff = can(
+    user,
+    "booking:list",
+    eventResource({ organizerId: booking.event.organizerId, venue: booking.event.venue }),
+  );
   if (!isStaff) throw notFound("Booking");
   return booking;
 }
@@ -144,12 +148,12 @@ export async function processBookings(eventId: string) {
 }
 
 export async function processBookingsAsStaff(user: AuthUser, eventId: string) {
-  await getStaffEvent(user, eventId);
+  await getStaffEvent(user, eventId, "booking:process");
   return processBookings(eventId);
 }
 
 export async function listBookingsForEvent(user: AuthUser, eventId: string) {
-  await getStaffEvent(user, eventId);
+  await getStaffEvent(user, eventId, "booking:list");
   return prisma.booking.findMany({
     where: { eventId },
     include: { attendee: { select: { id: true, name: true, email: true } }, payment: true },
@@ -246,7 +250,7 @@ export async function cancelBooking(user: AuthUser, id: string) {
 /** Payment status management for staff: refund a paid booking. */
 export async function refundBooking(user: AuthUser, id: string) {
   const booking = await loadBooking(id);
-  await getStaffEvent(user, booking.eventId);
+  await getStaffEvent(user, booking.eventId, "booking:refund");
   if (booking.payment?.status !== "PAID") {
     throw new AppError(409, "INVALID_STATE", "Only paid bookings can be refunded");
   }

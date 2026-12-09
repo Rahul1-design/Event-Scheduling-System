@@ -12,7 +12,7 @@ import { useAuth } from "@/lib/auth";
 import type { AuthUser } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 
-const roleNames = { VENUE_MANAGER: "Venue manager", EVENT_ORGANIZER: "Event organizer", ATTENDEE: "Attendee" } as const;
+const roleNames = { ADMIN: "Administrator", VENUE_MANAGER: "Venue manager", EVENT_ORGANIZER: "Event organizer", ATTENDEE: "Attendee" } as const;
 
 function ProfileForm({ user }: { user: AuthUser }) {
   const { request, updateUser } = useAuth();

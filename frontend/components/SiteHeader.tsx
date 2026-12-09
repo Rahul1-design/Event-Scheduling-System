@@ -6,6 +6,12 @@ import { useAuth } from "@/lib/auth";
 import type { RoleName } from "@/lib/types";
 
 const navByRole: Record<RoleName, Array<{ href: string; label: string }>> = {
+  ADMIN: [
+    { href: "/dashboard", label: "Dashboard" },
+    { href: "/users", label: "Users" },
+    { href: "/events", label: "Events" },
+    { href: "/venues", label: "Venues" },
+  ],
   VENUE_MANAGER: [
     { href: "/dashboard", label: "Dashboard" },
     { href: "/venues", label: "Venues" },
@@ -28,6 +34,7 @@ const navByRole: Record<RoleName, Array<{ href: string; label: string }>> = {
 };
 
 const roleLabel: Record<RoleName, string> = {
+  ADMIN: "Administrator",
   VENUE_MANAGER: "Venue manager",
   EVENT_ORGANIZER: "Event organizer",
   ATTENDEE: "Attendee",
@@ -44,24 +51,24 @@ export function SiteHeader() {
   }
 
   const linkClass = (href: string) =>
-    `border-b-[3px] px-1 py-1.5 ${
+    `border-b-[3px] px-1 py-1.5 transition-colors ${
       pathname === href || pathname.startsWith(`${href}/`)
-        ? "border-marigold font-semibold text-white"
-        : "border-transparent text-white/80 hover:border-white/40 hover:text-white"
+        ? "border-[#a8c9ed] font-semibold text-[#a8c9ed]"
+        : "border-transparent text-white hover:border-[#a8c9ed] hover:text-[#a8c9ed]"
     }`;
 
   return (
-    <header className="site-header bg-ink text-white">
+    <header className="site-header text-white">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-center justify-between gap-4">
           <Link href={user ? "/dashboard" : "/"} className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight text-white">
             <span className="mark" aria-hidden />
             Event Scheduling
           </Link>
-          {ready && user ? <span className="text-xs text-white/70 lg:hidden">{roleLabel[user.role]}</span> : null}
+          {ready && user ? <span className="text-xs text-white lg:hidden">{roleLabel[user.role]}</span> : null}
         </div>
         <nav aria-label="Main" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.95rem]">
-          {!ready ? <span className="text-white/70">Checking session...</span> : null}
+          {!ready ? <span className="text-white">Checking session...</span> : null}
           {ready && user ? (
             <>
               {navByRole[user.role].map((item) => (
@@ -73,9 +80,9 @@ export function SiteHeader() {
               <Link href="/account" className={linkClass("/account")}>
                 {user.name}
               </Link>
-              <button type="button" onClick={() => void signOut()} className="border-b-[3px] border-transparent px-1 py-1.5 text-white/80 hover:border-white/40 hover:text-white">
-                Sign out
-              </button>
+                <button type="button" onClick={() => void signOut()} className="border-b-[3px] border-transparent px-1 py-1.5 text-white transition-colors hover:border-[#a8c9ed] hover:text-[#a8c9ed]">
+                  Sign out
+                </button>
             </>
           ) : null}
           {ready && !user ? (

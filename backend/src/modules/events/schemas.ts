@@ -56,8 +56,15 @@ export const rejectEventSchema = z.object({
   reason: z.string().trim().min(3).max(300),
 });
 
+export const finalizeEventSchema = z.object({
+  outcome: z.enum(["COMPLETED", "NOT_HELD"]),
+  notes: z.string().trim().max(500).optional(),
+});
+
 export const listEventsQuery = z.object({
-  status: z.enum(["DRAFT", "PENDING_APPROVAL", "SCHEDULED", "REJECTED", "CANCELLED"]).optional(),
+  status: z
+    .enum(["DRAFT", "PENDING_APPROVAL", "SCHEDULED", "REJECTED", "CANCELLED", "COMPLETED", "NOT_HELD"])
+    .optional(),
   venueId: z.uuid().optional(),
 });
 
@@ -65,4 +72,5 @@ export type CreateEventInput = z.infer<typeof createEventSchema>;
 export type UpdateEventInput = z.infer<typeof updateEventSchema>;
 export type ScheduleEventInput = z.infer<typeof scheduleEventSchema>;
 export type AutoScheduleInput = z.infer<typeof autoScheduleSchema>;
+export type FinalizeEventInput = z.infer<typeof finalizeEventSchema>;
 export type ListEventsQuery = z.infer<typeof listEventsQuery>;

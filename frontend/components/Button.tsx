@@ -9,16 +9,19 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants: Record<Variant, string> = {
-  primary: "bg-accent text-white hover:bg-accent-strong disabled:bg-slate-400",
-  secondary: "border border-line bg-surface text-ink hover:bg-canvas disabled:text-slate-400",
-  danger: "border border-danger/40 bg-surface text-danger hover:bg-danger-soft disabled:text-slate-400",
-  ghost: "text-accent hover:bg-accent-soft disabled:text-slate-400",
+  primary:
+    "border border-transparent bg-[#244b7a] text-white hover:bg-[#193b65] disabled:bg-[#6b7c93] disabled:text-white",
+  secondary:
+    "border border-[#dce5f0] bg-white text-[#244b7a] hover:border-[#a8c9ed] hover:bg-[#eaf1fa] disabled:text-[#718096]",
+  danger:
+    "border border-[#e2b6bd] bg-white text-[#b4233a] hover:bg-[#fbe9ec] disabled:text-[#718096]",
+  ghost: "border border-transparent text-[#3d6fb8] hover:bg-[#eaf1fa] disabled:text-[#718096]",
 };
 
 const sizes = { md: "h-11 px-4 text-sm", sm: "h-9 px-3 text-sm" };
 
 export function buttonClasses(variant: Variant = "primary", size: "md" | "sm" = "md", extra = ""): string {
-  return `inline-flex items-center justify-center rounded font-semibold disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${extra}`;
+  return `inline-flex items-center justify-center rounded-lg font-semibold transition-colors disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${extra}`;
 }
 
 export function Button({

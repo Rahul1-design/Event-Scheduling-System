@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { solveSchedule, type TimeInterval } from "../../algorithms";
+import { deriveEventPhase, isTerminal, type LifecycleView } from "../../domain/eventLifecycle";
 import type { AuthUser } from "../../lib/authUser";
 import { AppError } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
@@ -10,6 +11,7 @@ import { checkSlot } from "./rules";
 import type {
   AutoScheduleInput,
   CreateEventInput,
+  FinalizeEventInput,
   ListEventsQuery,
   ScheduleEventInput,
   UpdateEventInput,
@@ -18,12 +20,26 @@ import type {
 const EDITABLE_STATUSES = ["DRAFT", "REJECTED"] as const;
 const SLOT_STEP_MS = 30 * MINUTE_MS;
 
-type WithSeats<T> = T & { seatsTaken: number; seatsAvailable: number | null };
+type WithSeats<T> = T & { seatsTaken: number; seatsAvailable: number | null } & LifecycleView;
 
-async function addSeatCounts<T extends { id: string; venue: { capacity: number } | null }>(
-  events: T[],
-): Promise<Array<WithSeats<T>>> {
+type SeatCountable = {
+  id: string;
+  status: "DRAFT" | "PENDING_APPROVAL" | "SCHEDULED" | "REJECTED" | "CANCELLED" | "COMPLETED" | "NOT_HELD";
+  startsAt: Date | null;
+  endsAt: Date | null;
+  venue: { capacity: number } | null;
+};
+
+function withLifecycle<T extends { status: SeatCountable["status"]; startsAt: Date | null; endsAt: Date | null }>(
+  event: T,
+  now: Date,
+): T & LifecycleView {
+  return { ...event, ...deriveEventPhase(event, now) };
+}
+
+async function addSeatCounts<T extends SeatCountable>(events: T[]): Promise<Array<WithSeats<T>>> {
   if (events.length === 0) return [];
+  const now = new Date();
   const rows = await prisma.booking.groupBy({
     by: ["eventId"],
     where: { eventId: { in: events.map((event) => event.id) }, status: "CONFIRMED" },
@@ -33,7 +49,7 @@ async function addSeatCounts<T extends { id: string; venue: { capacity: number }
   return events.map((event) => {
     const seatsTaken = taken.get(event.id) ?? 0;
     return {
-      ...event,
+      ...withLifecycle(event, now),
       seatsTaken,
       seatsAvailable: event.venue ? Math.max(0, event.venue.capacity - seatsTaken) : null,
     };
@@ -91,7 +107,7 @@ export async function getEvent(user: AuthUser, id: string) {
 }
 
 export async function createEvent(user: AuthUser, input: CreateEventInput) {
-  return prisma.event.create({
+  const event = await prisma.event.create({
     data: {
       organizerId: user.id,
       title: input.title,
@@ -105,6 +121,7 @@ export async function createEvent(user: AuthUser, input: CreateEventInput) {
     },
     include: eventInclude,
   });
+  return { ...event, ...deriveEventPhase(event) };
 }
 
 export async function updateEvent(user: AuthUser, id: string, input: UpdateEventInput) {
@@ -120,7 +137,7 @@ export async function updateEvent(user: AuthUser, id: string, input: UpdateEvent
     throw new AppError(422, "INVALID_WINDOW", "The preferred window is shorter than the event");
   }
 
-  return prisma.event.update({
+  const updated = await prisma.event.update({
     where: { id },
     data: {
       title: input.title,
@@ -137,6 +154,7 @@ export async function updateEvent(user: AuthUser, id: string, input: UpdateEvent
     },
     include: eventInclude,
   });
+  return { ...updated, ...deriveEventPhase(updated) };
 }
 
 export async function scheduleEvent(user: AuthUser, id: string, input: ScheduleEventInput) {
@@ -280,7 +298,7 @@ export async function approveEvent(user: AuthUser, id: string) {
 }
 
 export async function rejectEvent(user: AuthUser, id: string, reason: string) {
-  await getManagedEvent(user, id);
+  await getManagedEvent(user, id, "event:reject");
   const result = await prisma.event.updateMany({
     where: { id, status: "PENDING_APPROVAL" },
     // Clearing the slot frees the venue time immediately.
@@ -290,13 +308,16 @@ export async function rejectEvent(user: AuthUser, id: string, reason: string) {
     throw new AppError(409, "INVALID_STATE", "Only events waiting for approval can be rejected");
   }
   const event = await prisma.event.findUniqueOrThrow({ where: { id }, include: eventInclude });
-  return event;
+  return { ...event, ...deriveEventPhase(event) };
 }
 
 export async function cancelEvent(user: AuthUser, id: string) {
   const event = await getStaffEvent(user, id);
   if (event.status === "CANCELLED") {
     throw new AppError(409, "INVALID_STATE", "This event is already cancelled");
+  }
+  if (isTerminal(event.status)) {
+    throw new AppError(409, "INVALID_STATE", "A finished event cannot be cancelled");
   }
   if (event.startsAt && event.startsAt.getTime() <= Date.now() && event.status === "SCHEDULED") {
     throw new AppError(409, "EVENT_STARTED", "An event that has started cannot be cancelled");
@@ -310,6 +331,50 @@ export async function cancelEvent(user: AuthUser, id: string) {
     });
     await tx.ticket.updateMany({ where: { eventId: id, status: "VALID" }, data: { status: "CANCELLED" } });
     await tx.booking.updateMany({ where: { eventId: id, status: { not: "CANCELLED" } }, data: { status: "CANCELLED" } });
+  });
+  return getEvent(user, id);
+}
+
+/**
+ * Records what actually happened after an event's slot has passed. Only the
+ * organizer or the venue manager can finalise, and only once the end time has
+ * passed. "NOT_HELD" refunds paid bookings and cancels seats; both outcomes
+ * void any tickets that were never scanned.
+ */
+export async function finalizeEvent(user: AuthUser, id: string, input: FinalizeEventInput) {
+  const event = await getStaffEvent(user, id, "event:finalize");
+  if (event.status !== "SCHEDULED") {
+    throw new AppError(409, "INVALID_STATE", "Only a scheduled event can be finalised");
+  }
+  if (!deriveEventPhase(event).canFinalize) {
+    throw new AppError(409, "EVENT_NOT_ENDED", "The outcome can be confirmed once the event has ended");
+  }
+
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    const updated = await tx.event.updateMany({
+      where: { id, status: "SCHEDULED" },
+      data: {
+        status: input.outcome,
+        finalizedAt: now,
+        finalizedById: user.id,
+        outcomeNotes: input.notes ?? null,
+      },
+    });
+    if (updated.count === 0) {
+      throw new AppError(409, "INVALID_STATE", "The event changed while the outcome was being recorded");
+    }
+    await tx.ticket.updateMany({ where: { eventId: id, status: "VALID" }, data: { status: "CANCELLED" } });
+    if (input.outcome === "NOT_HELD") {
+      await tx.payment.updateMany({
+        where: { status: "PAID", booking: { eventId: id } },
+        data: { status: "REFUNDED", refundedAt: now },
+      });
+      await tx.booking.updateMany({
+        where: { eventId: id, status: { not: "CANCELLED" } },
+        data: { status: "CANCELLED" },
+      });
+    }
   });
   return getEvent(user, id);
 }

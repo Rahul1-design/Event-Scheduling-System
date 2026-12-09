@@ -55,11 +55,36 @@ export async function setUserStatus(admin: AuthUser, id: string, isActive: boole
   const target = await prisma.user.findUnique({ where: { id } });
   if (!target) throw notFound("User");
 
+  if (!isActive && target.role === "ADMIN") {
+    const activeAdmins = await prisma.user.count({ where: { role: "ADMIN", isActive: true } });
+    if (activeAdmins <= 1) {
+      throw new AppError(409, "LAST_ADMIN", "At least one active admin must remain");
+    }
+  }
+
   const [updated] = await prisma.$transaction([
     prisma.user.update({ where: { id }, data: { isActive }, select: publicUser }),
     ...(isActive
       ? []
       : [prisma.refreshToken.updateMany({ where: { userId: id, revokedAt: null }, data: { revokedAt: new Date() } })]),
+    prisma.auditLog.create({
+      data: {
+        actorId: admin.id,
+        action: isActive ? "user.activated" : "user.deactivated",
+        targetType: "user",
+        targetId: id,
+        details: { isActive },
+      },
+    }),
   ]);
   return updated;
+}
+
+/** Recent account-management actions, newest first, for the admin view. */
+export async function listAuditLogs() {
+  return prisma.auditLog.findMany({
+    include: { actor: { select: { id: true, name: true, email: true } } },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
 }

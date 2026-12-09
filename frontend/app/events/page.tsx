@@ -21,10 +21,10 @@ import { useQuery } from "@/lib/useQuery";
 
 function EventCard({ event }: { event: EventItem }) {
   return (
-    <Link href={`/events/${event.id}`} className="block h-full rounded-md border border-line bg-surface p-4 hover:border-accent">
+    <Link href={`/events/${event.id}`} className="block h-full rounded-xl border border-line bg-surface p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-md">
       <div className="flex items-start justify-between gap-2">
         <h2 className="font-semibold text-ink">{event.title}</h2>
-        <StatusBadge status={event.status} />
+        <StatusBadge status={event.phase} />
       </div>
       <p className="mt-1 text-sm text-muted">{formatRange(event.startsAt, event.endsAt)}</p>
       <p className="text-sm text-muted">{event.venue ? `${event.venue.name}, ${event.venue.city}` : "No venue yet"}</p>
@@ -157,6 +157,8 @@ function EventsContent() {
             <option value="">All events</option>
             <option value="PENDING_APPROVAL">Awaiting approval</option>
             <option value="SCHEDULED">Scheduled</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="NOT_HELD">Did not happen</option>
             <option value="REJECTED">Rejected</option>
             <option value="CANCELLED">Cancelled</option>
           </SelectField>

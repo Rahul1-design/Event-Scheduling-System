@@ -1,4 +1,4 @@
-export type RoleName = "VENUE_MANAGER" | "EVENT_ORGANIZER" | "ATTENDEE";
+export type RoleName = "ADMIN" | "VENUE_MANAGER" | "EVENT_ORGANIZER" | "ATTENDEE";
 
 export type AuthUser = {
   id: string;
@@ -30,7 +30,25 @@ export type Venue = {
   availability?: Availability[];
 };
 
-export type EventStatus = "DRAFT" | "PENDING_APPROVAL" | "SCHEDULED" | "REJECTED" | "CANCELLED";
+export type EventStatus =
+  | "DRAFT"
+  | "PENDING_APPROVAL"
+  | "SCHEDULED"
+  | "REJECTED"
+  | "CANCELLED"
+  | "COMPLETED"
+  | "NOT_HELD";
+
+export type EventPhase =
+  | "DRAFT"
+  | "PENDING_APPROVAL"
+  | "REJECTED"
+  | "CANCELLED"
+  | "UPCOMING"
+  | "IN_PROGRESS"
+  | "AWAITING_OUTCOME"
+  | "COMPLETED"
+  | "NOT_HELD";
 
 export type EventItem = {
   id: string;
@@ -47,6 +65,11 @@ export type EventItem = {
   endsAt: string | null;
   status: EventStatus;
   rejectionReason: string | null;
+  finalizedAt: string | null;
+  outcomeNotes: string | null;
+  phase: EventPhase;
+  outcomePending: boolean;
+  canFinalize: boolean;
   venue: { id: string; name: string; city: string; capacity: number; managerId: string } | null;
   organizer: { id: string; name: string };
   seatsTaken: number;

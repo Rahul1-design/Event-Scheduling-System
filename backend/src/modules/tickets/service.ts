@@ -1,8 +1,10 @@
 import { env } from "../../config/env";
 import type { AuthUser } from "../../lib/authUser";
-import { AppError, notFound } from "../../lib/errors";
+import { notFound } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import { readTicketCode } from "../../lib/ticketCode";
+import { eventResource } from "../../policy/permissions";
+import { assertCan } from "../../policy/policy";
 import type { VerifyTicketInput } from "./schemas";
 
 const ticketInclude = {
@@ -49,12 +51,12 @@ export async function verifyTicket(user: AuthUser, input: VerifyTicketInput) {
   });
   if (!ticket) return { result: "INVALID" as VerifyOutcome };
 
-  const allowed =
-    (user.role === "EVENT_ORGANIZER" && ticket.event.organizerId === user.id) ||
-    (user.role === "VENUE_MANAGER" && ticket.event.venue?.managerId === user.id);
-  if (!allowed) {
-    throw new AppError(403, "FORBIDDEN", "This ticket is for an event you do not manage");
-  }
+  assertCan(
+    user,
+    "ticket:verify",
+    eventResource({ organizerId: ticket.event.organizerId, venue: ticket.event.venue }),
+    "This ticket is for an event you do not manage",
+  );
 
   const summary = {
     ticketId: ticket.id,
@@ -66,7 +68,7 @@ export async function verifyTicket(user: AuthUser, input: VerifyTicketInput) {
     usedAt: ticket.usedAt,
   };
 
-  if (ticket.status === "CANCELLED" || ticket.event.status === "CANCELLED") {
+  if (ticket.status === "CANCELLED" || ticket.event.status !== "SCHEDULED") {
     return { result: "CANCELLED" as VerifyOutcome, ticket: summary };
   }
   if (ticket.status === "USED") {

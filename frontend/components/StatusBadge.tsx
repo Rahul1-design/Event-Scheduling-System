@@ -4,7 +4,7 @@ const tones: Record<Tone, string> = {
   neutral: "bg-canvas text-muted border-line",
   accent: "bg-accent-soft text-accent-strong border-accent/30",
   ok: "bg-ok-soft text-ok border-ok/30",
-  caution: "bg-caution-soft text-caution border-marigold",
+  caution: "bg-caution-soft text-caution border-caution/30",
   danger: "bg-danger-soft text-danger border-danger/30",
 };
 
@@ -12,6 +12,11 @@ const labels: Record<string, { label: string; tone: Tone }> = {
   DRAFT: { label: "Draft", tone: "neutral" },
   PENDING_APPROVAL: { label: "Awaiting approval", tone: "caution" },
   SCHEDULED: { label: "Scheduled", tone: "ok" },
+  UPCOMING: { label: "Scheduled", tone: "ok" },
+  IN_PROGRESS: { label: "Happening now", tone: "accent" },
+  AWAITING_OUTCOME: { label: "Awaiting outcome", tone: "caution" },
+  COMPLETED: { label: "Completed", tone: "ok" },
+  NOT_HELD: { label: "Did not happen", tone: "neutral" },
   REJECTED: { label: "Rejected", tone: "danger" },
   CANCELLED: { label: "Cancelled", tone: "danger" },
   PENDING: { label: "Pending", tone: "caution" },
@@ -31,7 +36,7 @@ const labels: Record<string, { label: string; tone: Tone }> = {
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const entry = labels[status] ?? { label: status, tone: "neutral" as Tone };
   return (
-    <span className={`inline-flex items-center rounded-sm border px-2 py-0.5 text-xs font-semibold ${tones[entry.tone]}`}>
+    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[entry.tone]}`}>
       {label ?? entry.label}
     </span>
   );

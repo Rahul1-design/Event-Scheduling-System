@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Archivo_Narrow, Source_Sans_3 } from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
+import { Snowfall } from "@/components/Snowfall";
 import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
 
@@ -27,13 +28,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${sourceSans.variable} ${archivoNarrow.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        <Snowfall />
         <AuthProvider>
           <Suspense
-            fallback={<div className="site-header h-[3.5rem] bg-ink" />}
+            fallback={<div className="site-header h-[3.5rem] bg-nav" />}
           >
             <SiteHeader />
           </Suspense>
-          <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
+          <main className="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
             {children}
           </main>
         </AuthProvider>

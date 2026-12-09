@@ -16,6 +16,7 @@ type PendingRequest = { id: string; title: string; startsAt: string | null; orga
 type UpcomingEvent = { id: string; title: string; startsAt: string | null; venue: { name: string } | null };
 
 type DashboardData =
+  | { role: "ADMIN"; stats: { users: number; activeUsers: number; venues: number; upcomingEvents: number } }
   | { role: "VENUE_MANAGER"; stats: { venues: number; pendingApprovals: number; upcomingEvents: number; ticketsCheckedIn: number }; pendingRequests: PendingRequest[] }
   | {
       role: "EVENT_ORGANIZER";
@@ -46,6 +47,25 @@ function EventLinks({ items }: { items: Array<{ id: string; title: string; start
 }
 
 function DashboardView({ data }: { data: DashboardData }) {
+  if (data.role === "ADMIN") {
+    return (
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Stat label="Accounts" value={data.stats.users} />
+          <Stat label="Active accounts" value={data.stats.activeUsers} />
+          <Stat label="Venues" value={data.stats.venues} />
+          <Stat label="Upcoming events" value={data.stats.upcomingEvents} />
+        </div>
+        <Card>
+          <SectionTitle action={<LinkButton href="/users" variant="secondary" size="sm">Manage users</LinkButton>}>Account administration</SectionTitle>
+          <p className="text-sm text-muted">
+            Account changes are limited to activation and deactivation, and every action is written to the audit log. Events, venues and bookings are managed by their owners.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
   if (data.role === "VENUE_MANAGER") {
     return (
       <div className="flex flex-col gap-6">

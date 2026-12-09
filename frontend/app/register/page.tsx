@@ -40,7 +40,7 @@ export default function RegisterPage() {
         title="Create account"
         description="Choose whether you will organize events or book seats. Venue manager accounts are created by the system administrator."
       />
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:p-6">
+      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-6">
         {error ? <ErrorState message={error} /> : null}
         <TextField
           label="Name"
@@ -70,14 +70,14 @@ export default function RegisterPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <label className="flex flex-col gap-1.5 text-sm text-ink" htmlFor="role">
+        <label className="flex flex-col gap-1.5 text-sm text-[#263b56]" htmlFor="role">
           <span className="font-medium">Role</span>
           <select
             id="role"
             name="role"
             value={role}
             onChange={(event) => setRole(event.target.value as typeof role)}
-            className="h-11 rounded-md border border-line bg-surface px-3 text-ink"
+            className="h-11 rounded-lg border border-[#dce5f0] bg-white px-3 text-[#192b45] transition-colors focus:border-[#6b9fe8] focus:ring-2 focus:ring-[#6b9fe8]/30"
           >
             <option value="ATTENDEE">Attendee</option>
             <option value="EVENT_ORGANIZER">Event organizer</option>

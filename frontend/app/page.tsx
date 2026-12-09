@@ -1,4 +1,3 @@
-import { DaySheet } from "@/components/DaySheet";
 import { HomeActions } from "@/components/HomeActions";
 import Image from "next/image";
 
@@ -22,7 +21,11 @@ export default function Home() {
     <div className="flex flex-col gap-14">
       <div className="grid  grid-cols-1 gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start">
         <div className="flex flex-col gap-6">
-          <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight sm:text-6xl">
+          <p className="inline-flex w-fit items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#3d6fb8]">
+            <span className="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden />
+            Winter season scheduling
+          </p>
+          <h1 className="font-display text-5xl font-bold leading-[1.02] tracking-tight text-ink sm:text-6xl">
             Schedule events without double-booking a venue
           </h1>
           <p className="max-w-md text-lg leading-8 text-muted">
@@ -44,8 +47,8 @@ export default function Home() {
 
       <section aria-label="Who uses it" className="grid gap-8 sm:grid-cols-3">
         {roles.map((role) => (
-          <div key={role.name} className="border-t-[3px] border-ink pt-3">
-            <h2 className="font-display text-2xl font-bold tracking-tight">
+          <div key={role.name} className="border-t-[3px] border-accent pt-3">
+            <h2 className="font-display text-2xl font-bold tracking-tight text-ink">
               {role.name}
             </h2>
             <p className="mt-2 max-w-sm text-muted">{role.text}</p>

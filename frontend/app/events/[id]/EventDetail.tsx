@@ -12,11 +12,12 @@ import { Query } from "@/components/Query";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAuth } from "@/lib/auth";
 import { formatDuration, formatMoney, formatRange } from "@/lib/format";
+import { can } from "@/lib/permissions";
 import type { EventItem } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 import { useQuery } from "@/lib/useQuery";
 
-import { ApprovalPanel, BookPanel, BookingsPanel, SchedulePanel } from "./panels";
+import { ApprovalPanel, BookPanel, BookingsPanel, FinalizePanel, SchedulePanel } from "./panels";
 
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
@@ -39,7 +40,9 @@ function EventContent({ id }: { id: string }) {
         const isOrganizer = user?.role === "EVENT_ORGANIZER" && event.organizer.id === user.id;
         const isManager = user?.role === "VENUE_MANAGER" && event.venue?.managerId === user.id;
         const editable = isOrganizer && (event.status === "DRAFT" || event.status === "REJECTED");
-        const canCancel = (isOrganizer || isManager) && event.status !== "CANCELLED";
+        const finished = event.status === "COMPLETED" || event.status === "NOT_HELD" || event.status === "CANCELLED";
+        const canCancel = can(user, "event:cancel") && !finished;
+        const canFinalize = can(user, "event:finalize") && event.canFinalize;
         const reload = query.reload;
 
         return (
@@ -69,8 +72,18 @@ function EventContent({ id }: { id: string }) {
             {event.status === "REJECTED" && event.rejectionReason ? (
               <ErrorState message={`The venue manager rejected this request: ${event.rejectionReason}. Edit the event or choose another slot.`} />
             ) : null}
+            {event.status === "COMPLETED" || event.status === "NOT_HELD" ? (
+              <Card>
+                <p className="text-sm text-muted">
+                  {event.status === "COMPLETED"
+                    ? "This event was confirmed as completed."
+                    : "This event was marked as not held. Paid bookings were refunded and tickets cancelled."}
+                  {event.outcomeNotes ? ` Notes: ${event.outcomeNotes}` : ""}
+                </p>
+              </Card>
+            ) : null}
             <Card>
-              <div className="mb-3"><StatusBadge status={event.status} /></div>
+              <div className="mb-3"><StatusBadge status={event.phase} /></div>
               <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <Fact label="When">{formatRange(event.startsAt, event.endsAt)}</Fact>
                 <Fact label="Where">{event.venue ? `${event.venue.name}, ${event.venue.city}` : "Not scheduled yet"}</Fact>
@@ -107,6 +120,7 @@ function EventContent({ id }: { id: string }) {
               </Card>
             ) : null}
             {isManager && event.status === "PENDING_APPROVAL" ? <ApprovalPanel event={event} onDone={reload} /> : null}
+            {canFinalize ? <FinalizePanel event={event} onDone={reload} /> : null}
             {(isOrganizer || isManager) && event.status === "SCHEDULED" ? <BookingsPanel event={event} onChange={reload} /> : null}
             {user?.role === "ATTENDEE" && event.status === "SCHEDULED" ? <BookPanel event={event} /> : null}
           </div>

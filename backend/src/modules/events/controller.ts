@@ -44,6 +44,10 @@ export const cancel = asyncHandler(async (req: Request, res: Response) => {
   res.json({ event: await eventService.cancelEvent(currentUser(req), idOf(req)) });
 });
 
+export const complete = asyncHandler(async (req: Request, res: Response) => {
+  res.json({ event: await eventService.finalizeEvent(currentUser(req), idOf(req), req.body) });
+});
+
 export const listBookings = asyncHandler(async (req: Request, res: Response) => {
   res.json({ bookings: await bookingService.listBookingsForEvent(currentUser(req), idOf(req)) });
 });

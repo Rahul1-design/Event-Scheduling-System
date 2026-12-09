@@ -1,18 +1,18 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const control =
-  "rounded border border-line bg-surface px-3 text-ink outline-none focus:border-accent disabled:bg-canvas disabled:text-muted";
+  "rounded-lg border border-[#dce5f0] bg-white px-3 text-[#192b45] placeholder:text-[#8492a6] outline-none transition-colors focus:border-[#6b9fe8] focus:ring-2 focus:ring-[#6b9fe8]/30 disabled:bg-[#f4f7fc] disabled:text-[#718096]";
 
 type FieldShellProps = { label: string; hint?: string; children: ReactNode; htmlFor?: string };
 
 function FieldShell({ label, hint, children, htmlFor }: FieldShellProps) {
   return (
     <div className="flex flex-col gap-1.5 text-sm">
-      <label htmlFor={htmlFor} className="font-medium text-ink">
+      <label htmlFor={htmlFor} className="font-medium text-[#263b56]">
         {label}
       </label>
       {children}
-      {hint ? <p className="text-xs text-muted">{hint}</p> : null}
+      {hint ? <p className="text-xs text-[#718096]">{hint}</p> : null}
     </div>
   );
 }

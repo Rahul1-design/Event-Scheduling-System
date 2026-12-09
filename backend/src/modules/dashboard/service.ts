@@ -1,6 +1,17 @@
 import type { AuthUser } from "../../lib/authUser";
 import { prisma } from "../../lib/prisma";
 
+async function adminDashboard() {
+  const now = new Date();
+  const [users, activeUsers, venues, upcomingEvents] = await Promise.all([
+    prisma.user.count(),
+    prisma.user.count({ where: { isActive: true } }),
+    prisma.venue.count(),
+    prisma.event.count({ where: { status: "SCHEDULED", startsAt: { gt: now } } }),
+  ]);
+  return { role: "ADMIN" as const, stats: { users, activeUsers, venues, upcomingEvents } };
+}
+
 async function managerDashboard(user: AuthUser) {
   const now = new Date();
   const [venues, pendingApprovals, upcomingEvents, ticketsCheckedIn, pendingRequests] = await Promise.all([
@@ -66,6 +77,7 @@ async function attendeeDashboard(user: AuthUser) {
 }
 
 export async function getDashboard(user: AuthUser) {
+  if (user.role === "ADMIN") return adminDashboard();
   if (user.role === "VENUE_MANAGER") return managerDashboard(user);
   if (user.role === "EVENT_ORGANIZER") return organizerDashboard(user);
   return attendeeDashboard(user);

@@ -4,16 +4,21 @@ import type { AuthUser } from "../../lib/authUser";
 import { AppError, notFound } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import { toInterval } from "../../lib/time";
+import type { Capability } from "../../policy/permissions";
+import { venueResource } from "../../policy/permissions";
+import { assertCan } from "../../policy/policy";
 import type { AvailabilityInput, CreateVenueInput, ListVenuesQuery, UpdateVenueInput } from "./schemas";
 
 export const ACTIVE_EVENT_STATUSES = ["PENDING_APPROVAL", "SCHEDULED"] as const;
 
-async function getOwnedVenue(user: AuthUser, id: string) {
+async function getOwnedVenue(
+  user: AuthUser,
+  id: string,
+  capability: Extract<Capability, "venue:update" | "venue:delete" | "venue:availability"> = "venue:update",
+) {
   const venue = await prisma.venue.findUnique({ where: { id } });
   if (!venue) throw notFound("Venue");
-  if (venue.managerId !== user.id) {
-    throw new AppError(403, "FORBIDDEN", "You can only manage your own venues");
-  }
+  assertCan(user, capability, venueResource(venue), "You can only manage your own venues");
   return venue;
 }
 
@@ -72,7 +77,7 @@ export async function updateVenue(user: AuthUser, id: string, input: UpdateVenue
 }
 
 export async function deleteVenue(user: AuthUser, id: string): Promise<void> {
-  await getOwnedVenue(user, id);
+  await getOwnedVenue(user, id, "venue:delete");
   const eventCount = await prisma.event.count({ where: { venueId: id } });
   if (eventCount > 0) {
     throw new AppError(409, "VENUE_IN_USE", "This venue has events. Deactivate it instead of deleting it.");
@@ -89,7 +94,7 @@ export async function listAvailability(user: AuthUser, venueId: string) {
 }
 
 export async function addAvailability(user: AuthUser, venueId: string, input: AvailabilityInput) {
-  await getOwnedVenue(user, venueId);
+  await getOwnedVenue(user, venueId, "venue:availability");
   if (input.endsAt.getTime() <= Date.now()) {
     throw new AppError(422, "INVALID_WINDOW", "An availability window must end in the future");
   }
@@ -108,7 +113,7 @@ export async function addAvailability(user: AuthUser, venueId: string, input: Av
 }
 
 export async function removeAvailability(user: AuthUser, venueId: string, availabilityId: string): Promise<void> {
-  await getOwnedVenue(user, venueId);
+  await getOwnedVenue(user, venueId, "venue:availability");
   const window = await prisma.venueAvailability.findFirst({ where: { id: availabilityId, venueId } });
   if (!window) throw notFound("Availability window");
 

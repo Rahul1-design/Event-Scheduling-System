@@ -33,8 +33,14 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <PageHeader title="Sign in" description="Sign in with your email and password." />
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-md border border-line bg-surface p-4 sm:p-6">
+      <PageHeader
+        title="Sign in"
+        description="Sign in with your email and password."
+      />
+      <form
+        onSubmit={onSubmit}
+        className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-6"
+      >
         {error ? <ErrorState message={error} /> : null}
         <TextField
           label="Email"

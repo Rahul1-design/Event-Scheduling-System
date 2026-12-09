@@ -64,7 +64,7 @@ export function EventForm({ initial, submitLabel, onSubmit, onCancel }: EventFor
         <TextField label="Ticket price (Rs)" name="price" type="number" required min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} hint="Enter 0 for a free event." />
         <TextField label="VIP ticket price (Rs)" name="vipPrice" type="number" min={0} step="0.01" value={vipPrice} onChange={(e) => setVipPrice(e.target.value)} hint="Leave empty if there are no VIP tickets." />
       </div>
-      <fieldset className="grid gap-4 rounded-md border border-line p-4 sm:grid-cols-2">
+      <fieldset className="grid gap-4 rounded-xl border border-line bg-canvas/40 p-4 sm:grid-cols-2">
         <legend className="px-1 text-sm font-medium">Preferred time window (optional)</legend>
         <TextField label="Earliest start" name="windowStart" type="datetime-local" value={windowStart} onChange={(e) => setWindowStart(e.target.value)} hint="Used when the system picks a venue and time for you." />
         <TextField label="Latest finish" name="windowEnd" type="datetime-local" value={windowEnd} onChange={(e) => setWindowEnd(e.target.value)} />

@@ -66,7 +66,7 @@ function VenuesContent() {
             <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {venues.map((venue) => (
                 <li key={venue.id}>
-                  <Link href={`/venues/${venue.id}`} className="block h-full rounded-md border border-line bg-surface p-4 hover:border-accent">
+                  <Link href={`/venues/${venue.id}`} className="block h-full rounded-xl border border-line bg-surface p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:border-accent hover:shadow-md">
                     <div className="flex items-start justify-between gap-2">
                       <h2 className="font-semibold text-ink">{venue.name}</h2>
                       {!venue.isActive ? <StatusBadge status="INACTIVE" /> : null}

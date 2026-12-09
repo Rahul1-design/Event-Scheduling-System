@@ -8,6 +8,7 @@ datasource db {
 }
 
 enum Role {
+  ADMIN
   VENUE_MANAGER
   EVENT_ORGANIZER
   ATTENDEE
@@ -23,10 +24,12 @@ model User {
   isActive      Boolean        @default(true)
   createdAt     DateTime       @default(now())
   updatedAt     DateTime       @updatedAt
-  refreshTokens RefreshToken[]
-  venues        Venue[]
-  events        Event[]
-  bookings      Booking[]
+  refreshTokens   RefreshToken[]
+  venues          Venue[]
+  events          Event[]    @relation("EventOrganizer")
+  finalizedEvents Event[]    @relation("EventFinalizer")
+  bookings        Booking[]
+  auditLogs       AuditLog[]
 }
 
 model RefreshToken {
@@ -47,6 +50,8 @@ enum EventStatus {
   SCHEDULED
   REJECTED
   CANCELLED
+  COMPLETED
+  NOT_HELD
 }
 
 enum TicketTier {
@@ -106,7 +111,7 @@ model VenueAvailability {
 model Event {
   id                String      @id @default(uuid()) @db.Uuid
   organizerId       String      @db.Uuid
-  organizer         User        @relation(fields: [organizerId], references: [id], onDelete: Restrict)
+  organizer         User        @relation("EventOrganizer", fields: [organizerId], references: [id], onDelete: Restrict)
   title             String
   description       String?
   expectedAttendees Int
@@ -121,6 +126,10 @@ model Event {
   endsAt            DateTime?
   status            EventStatus @default(DRAFT)
   rejectionReason   String?
+  finalizedAt       DateTime?
+  finalizedById     String?     @db.Uuid
+  finalizedBy       User?       @relation("EventFinalizer", fields: [finalizedById], references: [id], onDelete: SetNull)
+  outcomeNotes      String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
   bookings          Booking[]
@@ -129,6 +138,7 @@ model Event {
   @@index([organizerId])
   @@index([venueId, startsAt])
   @@index([status])
+  @@index([finalizedById])
 }
 
 model Booking {
@@ -176,4 +186,18 @@ model Ticket {
 
   @@index([bookingId])
   @@index([eventId, status])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  targetType String
+  targetId   String?  @db.Uuid
+  details    Json?
+  createdAt  DateTime @default(now())
+
+  @@index([actorId])
+  @@index([createdAt])
 }

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <section className={`rounded-md border border-line bg-surface p-4 sm:p-5 ${className}`}>{children}</section>;
+  return <section className={`rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-5 ${className}`}>{children}</section>;
 }
 
 export function SectionTitle({ children, action }: { children: ReactNode; action?: ReactNode }) {

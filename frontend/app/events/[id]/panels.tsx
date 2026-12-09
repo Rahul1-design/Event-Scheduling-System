@@ -132,6 +132,48 @@ export function ApprovalPanel({ event, onDone }: { event: EventItem; onDone: () 
   );
 }
 
+/** Organizer or venue manager: confirm whether a past event actually happened. */
+export function FinalizePanel({ event, onDone }: { event: EventItem; onDone: () => void }) {
+  const { request } = useAuth();
+  const [notes, setNotes] = useState("");
+  const finalize = useAction();
+
+  function submit(outcome: "COMPLETED" | "NOT_HELD") {
+    if (outcome === "NOT_HELD" && !window.confirm("Mark this event as not held? Paid bookings will be refunded and tickets cancelled.")) {
+      return;
+    }
+    void finalize
+      .run(() => request(`/events/${event.id}/complete`, { method: "POST", body: { outcome, notes: notes.trim() || undefined } }))
+      .then((ok) => ok && onDone());
+  }
+
+  return (
+    <Card className="border-caution/40">
+      <SectionTitle>Did this event happen?</SectionTitle>
+      <p className="mb-4 text-sm text-muted">
+        The scheduled time has passed. Confirm the outcome so tickets close and reports stay accurate.
+      </p>
+      <TextAreaField
+        label="Notes (optional)"
+        name="notes"
+        maxLength={500}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+        hint="For example: cancelled by the organizer, rescheduled, or any attendance notes."
+      />
+      {finalize.error ? <div className="my-3"><ErrorState message={finalize.error} /></div> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button pending={finalize.pending} onClick={() => submit("COMPLETED")}>
+          Mark as completed
+        </Button>
+        <Button variant="danger" pending={finalize.pending} onClick={() => submit("NOT_HELD")}>
+          Did not happen
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 /** Organizer or venue manager: booking requests, priority processing, refunds. */
 export function BookingsPanel({ event, onChange }: { event: EventItem; onChange: () => void }) {
   const { request } = useAuth();
