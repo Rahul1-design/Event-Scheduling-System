@@ -5,6 +5,7 @@ import { SiteHeader } from "@/components/SiteHeader";
 import { Snowfall } from "@/components/Snowfall";
 import { AuthProvider } from "@/lib/auth";
 import "./globals.css";
+import FallingLeaves from "./ui/FallingLeaves";
 
 const sourceSans = Source_Sans_3({
   variable: "--font-source-sans",
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full">
         <Snowfall />
+        <FallingLeaves />
         <AuthProvider>
           <Suspense
             fallback={<div className="site-header h-[3.5rem] bg-nav" />}

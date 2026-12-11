@@ -15,19 +15,19 @@ enum Role {
 }
 
 model User {
-  id            String         @id @default(uuid()) @db.Uuid
-  name          String
-  email         String         @unique
-  passwordHash  String
-  role          Role
-  phone         String?
-  isActive      Boolean        @default(true)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
+  id              String         @id @default(uuid()) @db.Uuid
+  name            String
+  email           String         @unique
+  passwordHash    String
+  role            Role
+  phone           String?
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
   refreshTokens   RefreshToken[]
   venues          Venue[]
-  events          Event[]    @relation("EventOrganizer")
-  finalizedEvents Event[]    @relation("EventFinalizer")
+  events          Event[]        @relation("EventOrganizer")
+  finalizedEvents Event[]        @relation("EventFinalizer")
   bookings        Booking[]
   auditLogs       AuditLog[]
 }
