@@ -15,21 +15,23 @@ enum Role {
 }
 
 model User {
-  id              String         @id @default(uuid()) @db.Uuid
-  name            String
-  email           String         @unique
-  passwordHash    String
-  role            Role
-  phone           String?
-  isActive        Boolean        @default(true)
-  createdAt       DateTime       @default(now())
-  updatedAt       DateTime       @updatedAt
-  refreshTokens   RefreshToken[]
-  venues          Venue[]
-  events          Event[]        @relation("EventOrganizer")
-  finalizedEvents Event[]        @relation("EventFinalizer")
-  bookings        Booking[]
-  auditLogs       AuditLog[]
+  id               String         @id @default(uuid()) @db.Uuid
+  name             String
+  email            String         @unique
+  passwordHash     String
+  role             Role
+  phone            String?
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  refreshTokens    RefreshToken[]
+  venues           Venue[]
+  events           Event[]        @relation("EventOrganizer")
+  finalizedEvents  Event[]        @relation("EventFinalizer")
+  bookings         Booking[]
+  paymentsReceived Payment[]      @relation("PaymentPayee")
+  refundsInitiated Refund[]       @relation("RefundInitiator")
+  auditLogs        AuditLog[]
 }
 
 model RefreshToken {
@@ -71,6 +73,23 @@ enum PaymentStatus {
   PAID
   FAILED
   REFUNDED
+}
+
+/**
+ * Where a payment is processed. SIMULATED keeps the flow testable before a
+ * real gateway (eSewa/Khalti/ConnectIPS) adapter is wired in.
+ */
+enum PaymentProvider {
+  SIMULATED
+  ESEWA
+  KHALTI
+  CONNECTIPS
+}
+
+enum RefundStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
 }
 
 enum TicketStatus {
@@ -160,17 +179,51 @@ model Booking {
   @@index([attendeeId])
 }
 
+/// A payment belongs to a booking. The payee is the event organizer: ticket
+/// revenue is theirs, so only the organizer may refund it. The venue manager
+/// runs the space but is never the merchant of record.
 model Payment {
-  id         String        @id @default(uuid()) @db.Uuid
-  bookingId  String        @unique @db.Uuid
-  booking    Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  amount     Decimal       @db.Decimal(10, 2)
-  status     PaymentStatus @default(PENDING)
-  reference  String?       @unique
-  paidAt     DateTime?
-  refundedAt DateTime?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  id             String          @id @default(uuid()) @db.Uuid
+  bookingId      String          @unique @db.Uuid
+  booking        Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  payeeId        String          @db.Uuid
+  payee          User            @relation("PaymentPayee", fields: [payeeId], references: [id], onDelete: Restrict)
+  provider       PaymentProvider @default(SIMULATED)
+  amount         Decimal         @db.Decimal(10, 2)
+  currency       String          @default("NPR")
+  status         PaymentStatus   @default(PENDING)
+  /// Gateway reference once a real provider is wired in; PAY-xxxx when simulated.
+  reference      String?         @unique
+  idempotencyKey String          @unique
+  /// Verified gateway callback payload, kept for audit and reconciliation.
+  rawPayload     Json?
+  paidAt         DateTime?
+  refundedAt     DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  refunds        Refund[]
+
+  @@index([payeeId])
+}
+
+/// Every refund is its own auditable record (full amount for now). This is the
+/// seam where a gateway refund call plugs in later without changing Bookings.
+model Refund {
+  id            String       @id @default(uuid()) @db.Uuid
+  paymentId     String       @db.Uuid
+  payment       Payment      @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  amount        Decimal      @db.Decimal(10, 2)
+  reason        String?
+  status        RefundStatus @default(PENDING)
+  /// Gateway refund id once a real provider is wired in.
+  providerRef   String?
+  initiatedById String?      @db.Uuid
+  initiatedBy   User?        @relation("RefundInitiator", fields: [initiatedById], references: [id], onDelete: SetNull)
+  createdAt     DateTime     @default(now())
+  processedAt   DateTime?
+
+  @@index([paymentId])
+  @@index([initiatedById])
 }
 
 model Ticket {

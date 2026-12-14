@@ -9,8 +9,8 @@ const rolesByCapability: Record<Capability, readonly RoleName[]> = {
   "event:schedule": ["EVENT_ORGANIZER"],
   "event:approve": ["VENUE_MANAGER"],
   "event:reject": ["VENUE_MANAGER"],
-  "event:cancel": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
-  "event:finalize": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
+  "event:cancel": ["EVENT_ORGANIZER"],
+  "event:finalize": ["EVENT_ORGANIZER"],
 
   "venue:create": ["VENUE_MANAGER"],
   "venue:update": ["VENUE_MANAGER"],
@@ -23,7 +23,7 @@ const rolesByCapability: Record<Capability, readonly RoleName[]> = {
   "booking:cancel-own": ["ATTENDEE"],
   "booking:list": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
   "booking:process": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
-  "booking:refund": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
+  "booking:refund": ["EVENT_ORGANIZER"],
 
   "ticket:list-own": ["ATTENDEE"],
   "ticket:verify": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
@@ -62,11 +62,15 @@ export function can(user: AuthUser, capability: Capability, resource?: PolicyRes
     case "event:reject":
       return resource.kind === "event" && managesEventVenue(user, resource);
 
+    // Money movement belongs to the payee (the organizer), never the venue.
     case "event:cancel":
     case "event:finalize":
+    case "booking:refund":
+      return resource.kind === "event" && ownsEvent(user, resource);
+
+    // Venue staff may still view/process queues and scan tickets for logistics.
     case "booking:list":
     case "booking:process":
-    case "booking:refund":
     case "ticket:verify":
       return resource.kind === "event" && (ownsEvent(user, resource) || managesEventVenue(user, resource));
 

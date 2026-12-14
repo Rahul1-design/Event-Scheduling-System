@@ -12,6 +12,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { VenueTimeline } from "@/components/VenueTimeline";
 import { useAuth } from "@/lib/auth";
 import { formatMoney, localInputToIso } from "@/lib/format";
+import { can } from "@/lib/permissions";
 import type { Availability, BusyBlock, EventItem, StaffBooking, Venue } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 import { useQuery } from "@/lib/useQuery";
@@ -174,9 +175,9 @@ export function FinalizePanel({ event, onDone }: { event: EventItem; onDone: () 
   );
 }
 
-/** Organizer or venue manager: booking requests, priority processing, refunds. */
+/** Organizer or venue manager: view and process requests. Only the organizer, who is the payee, can refund. */
 export function BookingsPanel({ event, onChange }: { event: EventItem; onChange: () => void }) {
-  const { request } = useAuth();
+  const { request, user } = useAuth();
   const query = useQuery<{ bookings: StaffBooking[] }>(`/events/${event.id}/bookings`);
   const [summary, setSummary] = useState("");
   const process = useAction();
@@ -233,7 +234,7 @@ export function BookingsPanel({ event, onChange }: { event: EventItem; onChange:
                       <td className="py-2 pr-3"><StatusBadge status={b.status} /></td>
                       <td className="py-2 pr-3">{b.payment ? <StatusBadge status={b.payment.status} /> : null} <span className="text-xs text-muted">{formatMoney(b.totalAmount)}</span></td>
                       <td className="py-2 text-right">
-                        {b.payment?.status === "PAID" && b.status !== "CANCELLED" ? (
+                        {b.payment?.status === "PAID" && b.status !== "CANCELLED" && can(user, "booking:refund") ? (
                           <Button size="sm" variant="danger" disabled={refund.pending} onClick={() => { if (window.confirm("Refund this booking and cancel its tickets?")) void refund.run(() => request(`/bookings/${b.id}/refund`, { method: "POST" })).then((ok) => { if (ok) { query.reload(); onChange(); } }); }}>
                             Refund
                           </Button>

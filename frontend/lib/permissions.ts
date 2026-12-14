@@ -18,6 +18,7 @@ export type Capability =
   | "venue:update"
   | "booking:create"
   | "booking:list-own"
+  | "booking:refund"
   | "ticket:list-own"
   | "ticket:verify"
   | "user:view"
@@ -30,12 +31,13 @@ const rolesByCapability: Record<Capability, readonly RoleName[]> = {
   "event:schedule": ["EVENT_ORGANIZER"],
   "event:approve": ["VENUE_MANAGER"],
   "event:reject": ["VENUE_MANAGER"],
-  "event:cancel": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
-  "event:finalize": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
+  "event:cancel": ["EVENT_ORGANIZER"],
+  "event:finalize": ["EVENT_ORGANIZER"],
   "venue:create": ["VENUE_MANAGER"],
   "venue:update": ["VENUE_MANAGER"],
   "booking:create": ["ATTENDEE"],
   "booking:list-own": ["ATTENDEE"],
+  "booking:refund": ["EVENT_ORGANIZER"],
   "ticket:list-own": ["ATTENDEE"],
   "ticket:verify": ["EVENT_ORGANIZER", "VENUE_MANAGER"],
   "user:view": ["ADMIN"],

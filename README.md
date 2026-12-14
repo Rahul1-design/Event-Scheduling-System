@@ -11,9 +11,9 @@ BCA 6th-semester project: venue booking, conflict-free event scheduling, priorit
 
 1. A **venue manager** adds venues and publishes the time windows when each can be booked.
 2. An **event organizer** creates an event, then either picks a venue and time (checked for capacity, availability and clashes) or lets the scheduler find a conflict-free slot for one or several events at once. The venue manager approves or rejects the request.
-3. An **attendee** requests seats on a scheduled event. Requests are confirmed in priority order (VIP first, then earliest). Once confirmed, the attendee pays (simulated) and receives one signed e-ticket per seat.
+3. An **attendee** requests seats on a scheduled event. Requests are confirmed in priority order (VIP first, then earliest). Once confirmed, the attendee pays and receives one signed e-ticket per seat. Payment is simulated for now, but modelled through a provider seam so eSewa/real gateways can replace it without changing bookings.
 4. At the door, the venue manager or organizer verifies a ticket code; each ticket can be checked in once.
-5. After an event's end time passes, the organizer or venue manager confirms whether it was held. The event becomes **Completed** or **Did not happen**; the latter refunds paid bookings and voids remaining tickets. Until confirmed it shows as **Awaiting outcome** rather than staying "Scheduled".
+5. After an event's end time passes, the **organizer** confirms whether it was held. The event becomes **Completed** or **Did not happen**; the latter refunds paid bookings and voids remaining tickets. Until confirmed it shows as **Awaiting outcome** rather than staying "Scheduled".
 6. An **administrator** manages accounts: activate or deactivate users. Every account change is written to an audit log. Admins have no business-role powers over events, venues or bookings.
 
 See [docs/ALGORITHMS.md](docs/ALGORITHMS.md) for the three algorithms (interval scheduling, priority queue, backtracking CSP).
@@ -52,7 +52,7 @@ npm run dev
 npm test
 ```
 
-The API listens on `http://localhost:4000`. `migrate dev` applies both migrations, including a PostgreSQL exclusion constraint that makes double-booking a venue impossible.
+The API listens on `http://localhost:4000`. `migrate dev` applies all migrations, including a PostgreSQL exclusion constraint that makes double-booking a venue impossible.
 
 Seeded demo accounts (password is the value of `SEED_PASSWORD`):
 
@@ -111,11 +111,25 @@ Each capability has a single business owner, with the administrator kept narrow:
 
 - **Administrator** — activate/deactivate accounts and read the audit log. No
   rights over events, venues or bookings.
-- **Venue manager** — owns their venues, availability, approvals, and the staff
-  actions (bookings, refunds, ticket check-in) for events at those venues.
-- **Event organizer** — creates, edits, schedules and finalizes their own
-  events, and handles bookings for their events.
+- **Venue manager** — owns their venues, availability, approvals, ticket
+  check-in, and may view/process booking queues for events at those venues.
+  They never move money: no refunds, no cancelling or finalizing events.
+- **Event organizer** — creates, edits, schedules, cancels and finalizes their
+  own events, and handles bookings and refunds for their events. The organizer
+  is the **payee** (merchant of record) for ticket revenue.
 - **Attendee** — books seats, pays, and holds tickets.
+
+## Payments
+
+Money belongs to the event organizer; the venue is a resource, not the seller.
+
+- `Payment` records `payeeId` (the organizer), `provider`, `currency`,
+  `idempotencyKey` and an audit `rawPayload`.
+- Refunds are their own auditable `Refund` rows (full amount for now) linked to
+  a payment and the user who initiated them. Only the organizer can refund.
+- `provider` is `SIMULATED` today. eSewa/Khalti/ConnectIPS adapters can replace
+  the simulated charge without changing bookings, because the schema already
+  carries the seam (provider, provider reference, idempotency, raw payload).
 
 ## Event lifecycle
 
@@ -131,7 +145,7 @@ derived from those plus the clock (`backend/src/domain/eventLifecycle.ts`):
 | Finalized as held | Completed |
 | Finalized as not held | Did not happen |
 
-After the end time, the organizer or venue manager calls
-`POST /events/:id/complete` with `COMPLETED` or `NOT_HELD`. A `NOT_HELD` outcome
-refunds paid bookings and cancels seats; both outcomes void tickets that were
-never scanned. This is why a past event never lingers as "Scheduled".
+After the end time, the organizer calls `POST /events/:id/complete` with
+`COMPLETED` or `NOT_HELD`. A `NOT_HELD` outcome refunds paid bookings (one
+`Refund` row each) and cancels seats; both outcomes void tickets that were never
+scanned. This is why a past event never lingers as "Scheduled".

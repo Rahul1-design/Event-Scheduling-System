@@ -43,6 +43,13 @@ describe("hasCapability", () => {
     assert.equal(hasCapability(admin, "event:approve"), false);
     assert.equal(hasCapability(admin, "venue:create"), false);
   });
+
+  it("reserves money movement for the organizer", () => {
+    assert.equal(hasCapability(organizer, "booking:refund"), true);
+    assert.equal(hasCapability(manager, "booking:refund"), false);
+    assert.equal(hasCapability(manager, "event:cancel"), false);
+    assert.equal(hasCapability(manager, "event:finalize"), false);
+  });
 });
 
 describe("can with ownership", () => {
@@ -56,20 +63,23 @@ describe("can with ownership", () => {
     assert.equal(can(otherManager, "event:approve", ownEvent), false);
   });
 
-  it("lets either party cancel or finalise a shared event", () => {
+  it("lets only the organizer cancel or finalise an event", () => {
     for (const capability of ["event:cancel", "event:finalize"] as const) {
       assert.equal(can(organizer, capability, ownEvent), true);
-      assert.equal(can(manager, capability, ownEvent), true);
-      assert.equal(can(manager, capability, otherEvent), false);
+      assert.equal(can(manager, capability, ownEvent), false);
+      assert.equal(can(organizer, capability, otherEvent), false);
     }
   });
 
-  it("scopes staff booking actions to their own event or venue", () => {
-    for (const capability of ["booking:list", "booking:process", "booking:refund", "ticket:verify"] as const) {
+  it("lets venue staff view, process and scan but not move money", () => {
+    for (const capability of ["booking:list", "booking:process", "ticket:verify"] as const) {
       assert.equal(can(organizer, capability, ownEvent), true);
       assert.equal(can(manager, capability, ownEvent), true);
       assert.equal(can(organizer, capability, otherEvent), false);
     }
+    assert.equal(can(organizer, "booking:refund", ownEvent), true);
+    assert.equal(can(manager, "booking:refund", ownEvent), false);
+    assert.equal(can(organizer, "booking:refund", otherEvent), false);
   });
 
   it("lets attendees view events without ownership", () => {

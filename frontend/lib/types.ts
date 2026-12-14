@@ -77,6 +77,7 @@ export type EventItem = {
 };
 
 export type PaymentStatus = "PENDING" | "PAID" | "FAILED" | "REFUNDED";
+export type PaymentProvider = "SIMULATED" | "ESEWA" | "KHALTI" | "CONNECTIPS";
 export type BookingStatus = "PENDING" | "CONFIRMED" | "WAITLISTED" | "CANCELLED";
 export type TicketStatus = "VALID" | "USED" | "CANCELLED";
 export type TicketTier = "REGULAR" | "VIP";
@@ -85,6 +86,8 @@ export type Payment = {
   id: string;
   amount: string;
   status: PaymentStatus;
+  provider: PaymentProvider;
+  payeeId: string;
   reference: string | null;
   paidAt: string | null;
 };

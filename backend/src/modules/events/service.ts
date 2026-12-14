@@ -323,12 +323,30 @@ export async function cancelEvent(user: AuthUser, id: string) {
     throw new AppError(409, "EVENT_STARTED", "An event that has started cannot be cancelled");
   }
 
+  const now = new Date();
   await prisma.$transaction(async (tx) => {
+    const paid = await tx.payment.findMany({
+      where: { status: "PAID", booking: { eventId: id } },
+      select: { id: true, amount: true },
+    });
     await tx.event.update({ where: { id }, data: { status: "CANCELLED" } });
     await tx.payment.updateMany({
       where: { status: "PAID", booking: { eventId: id } },
-      data: { status: "REFUNDED", refundedAt: new Date() },
+      data: { status: "REFUNDED", refundedAt: now },
     });
+    if (paid.length > 0) {
+      await tx.refund.createMany({
+        data: paid.map((payment) => ({
+          paymentId: payment.id,
+          amount: payment.amount,
+          reason: "Event cancelled",
+          status: "SUCCEEDED" as const,
+          providerRef: `SIM-REFUND-${payment.id}`,
+          initiatedById: user.id,
+          processedAt: now,
+        })),
+      });
+    }
     await tx.ticket.updateMany({ where: { eventId: id, status: "VALID" }, data: { status: "CANCELLED" } });
     await tx.booking.updateMany({ where: { eventId: id, status: { not: "CANCELLED" } }, data: { status: "CANCELLED" } });
   });
@@ -337,9 +355,9 @@ export async function cancelEvent(user: AuthUser, id: string) {
 
 /**
  * Records what actually happened after an event's slot has passed. Only the
- * organizer or the venue manager can finalise, and only once the end time has
- * passed. "NOT_HELD" refunds paid bookings and cancels seats; both outcomes
- * void any tickets that were never scanned.
+ * organizer can finalise, and only once the end time has passed. "NOT_HELD"
+ * refunds paid bookings and cancels seats; both outcomes void any tickets that
+ * were never scanned.
  */
 export async function finalizeEvent(user: AuthUser, id: string, input: FinalizeEventInput) {
   const event = await getStaffEvent(user, id, "event:finalize");
@@ -366,10 +384,27 @@ export async function finalizeEvent(user: AuthUser, id: string, input: FinalizeE
     }
     await tx.ticket.updateMany({ where: { eventId: id, status: "VALID" }, data: { status: "CANCELLED" } });
     if (input.outcome === "NOT_HELD") {
+      const paid = await tx.payment.findMany({
+        where: { status: "PAID", booking: { eventId: id } },
+        select: { id: true, amount: true },
+      });
       await tx.payment.updateMany({
         where: { status: "PAID", booking: { eventId: id } },
         data: { status: "REFUNDED", refundedAt: now },
       });
+      if (paid.length > 0) {
+        await tx.refund.createMany({
+          data: paid.map((payment) => ({
+            paymentId: payment.id,
+            amount: payment.amount,
+            reason: "Event not held",
+            status: "SUCCEEDED" as const,
+            providerRef: `SIM-REFUND-${payment.id}`,
+            initiatedById: user.id,
+            processedAt: now,
+          })),
+        });
+      }
       await tx.booking.updateMany({
         where: { eventId: id, status: { not: "CANCELLED" } },
         data: { status: "CANCELLED" },

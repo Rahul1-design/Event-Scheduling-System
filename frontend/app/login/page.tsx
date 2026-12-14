@@ -2,9 +2,10 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
-import { PageHeader } from "@/components/PageHeader";
 import { TextField } from "@/components/fields";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -12,6 +13,7 @@ import { useAuth } from "@/lib/auth";
 export default function LoginPage() {
   const router = useRouter();
   const { login } = useAuth();
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -21,6 +23,7 @@ export default function LoginPage() {
     event.preventDefault();
     setPending(true);
     setError("");
+
     try {
       await login(email, password);
       router.push("/dashboard");
@@ -32,16 +35,24 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <PageHeader
-        title="Sign in"
-        description="Sign in with your email and password."
-      />
-      <form
-        onSubmit={onSubmit}
-        className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-6"
-      >
+    <AuthShell
+      title="Welcome back"
+      description="Sign in to manage your events, venues and tickets."
+      footer={
+        <p>
+          New here?{" "}
+          <Link
+            href="/register"
+            className="font-semibold text-primary underline"
+          >
+            Create an account
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {error ? <ErrorState message={error} /> : null}
+
         <TextField
           label="Email"
           name="email"
@@ -51,6 +62,7 @@ export default function LoginPage() {
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
+
         <TextField
           label="Password"
           name="password"
@@ -61,10 +73,11 @@ export default function LoginPage() {
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <Button type="submit" pending={pending}>
+
+        <Button className="cursor-pointer" type="submit" pending={pending}>
           Sign in
         </Button>
       </form>
-    </div>
+    </AuthShell>
   );
 }

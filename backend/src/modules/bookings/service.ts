@@ -76,7 +76,13 @@ export async function createBooking(user: AuthUser, input: CreateBookingInput) {
       seats: input.seats,
       tier: input.tier,
       totalAmount,
-      payment: { create: { amount: totalAmount } },
+      payment: {
+        create: {
+          amount: totalAmount,
+          payeeId: event.organizerId,
+          idempotencyKey: randomUUID(),
+        },
+      },
     },
     include: bookingInclude,
   });
@@ -189,6 +195,7 @@ export async function payBooking(user: AuthUser, id: string, input: PayBookingIn
         status: "PAID",
         paidAt: new Date(),
         reference: `PAY-${randomBytes(6).toString("hex").toUpperCase()}`,
+        rawPayload: { provider: "SIMULATED", outcome: "SUCCESS" },
       },
     });
     if (updated.count === 0) {
@@ -208,8 +215,12 @@ export async function payBooking(user: AuthUser, id: string, input: PayBookingIn
   return loadBooking(id);
 }
 
-/** Cancels a booking, refunds a paid payment and voids unused tickets. */
-async function cancelAndRefund(booking: LoadedBooking): Promise<void> {
+/**
+ * Cancels a booking, refunds a paid payment (as an auditable Refund row) and
+ * voids unused tickets. The payer's money belongs to the event organizer, so a
+ * refund records who initiated it — the organizer, or the attendee cancelling.
+ */
+async function cancelAndRefund(booking: LoadedBooking, initiatedById: string, reason: string): Promise<void> {
   if (booking.status === "CANCELLED") {
     throw new AppError(409, "INVALID_STATE", "This booking is already cancelled");
   }
@@ -221,6 +232,8 @@ async function cancelAndRefund(booking: LoadedBooking): Promise<void> {
   }
 
   const wasConfirmed = booking.status === "CONFIRMED";
+  const paidPayment = booking.payment?.status === "PAID" ? booking.payment : null;
+  const now = new Date();
   await prisma.$transaction(async (tx) => {
     const updated = await tx.booking.updateMany({
       where: { id: booking.id, status: { not: "CANCELLED" } },
@@ -229,10 +242,23 @@ async function cancelAndRefund(booking: LoadedBooking): Promise<void> {
     if (updated.count === 0) {
       throw new AppError(409, "INVALID_STATE", "This booking is already cancelled");
     }
-    await tx.payment.updateMany({
-      where: { bookingId: booking.id, status: "PAID" },
-      data: { status: "REFUNDED", refundedAt: new Date() },
-    });
+    if (paidPayment) {
+      await tx.payment.update({
+        where: { id: paidPayment.id },
+        data: { status: "REFUNDED", refundedAt: now },
+      });
+      await tx.refund.create({
+        data: {
+          paymentId: paidPayment.id,
+          amount: paidPayment.amount,
+          reason,
+          status: "SUCCEEDED",
+          providerRef: `SIM-REFUND-${randomBytes(6).toString("hex").toUpperCase()}`,
+          initiatedById,
+          processedAt: now,
+        },
+      });
+    }
     await tx.ticket.updateMany({ where: { bookingId: booking.id, status: "VALID" }, data: { status: "CANCELLED" } });
   });
 
@@ -243,17 +269,17 @@ async function cancelAndRefund(booking: LoadedBooking): Promise<void> {
 }
 
 export async function cancelBooking(user: AuthUser, id: string) {
-  await cancelAndRefund(await loadOwnBooking(user, id));
+  await cancelAndRefund(await loadOwnBooking(user, id), user.id, "Attendee cancelled");
   return loadBooking(id);
 }
 
-/** Payment status management for staff: refund a paid booking. */
+/** Organizer-only: refund a paid booking. The organizer is the payee. */
 export async function refundBooking(user: AuthUser, id: string) {
   const booking = await loadBooking(id);
   await getStaffEvent(user, booking.eventId, "booking:refund");
   if (booking.payment?.status !== "PAID") {
     throw new AppError(409, "INVALID_STATE", "Only paid bookings can be refunded");
   }
-  await cancelAndRefund(booking);
+  await cancelAndRefund(booking, user.id, "Refund by organizer");
   return loadBooking(id);
 }
