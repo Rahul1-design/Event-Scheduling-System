@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Suspense, type ReactNode } from "react";
 import { Archivo_Narrow, Source_Sans_3 } from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
 import { Snowfall } from "@/components/Snowfall";
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description: "Schedule venues, events, bookings, and e-tickets.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
@@ -31,12 +31,14 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full">
         <Snowfall />
         <FallingLeaves />
+
         <AuthProvider>
           <Suspense
             fallback={<div className="site-header h-[3.5rem] bg-nav" />}
           >
             <SiteHeader />
           </Suspense>
+
           <main className="relative z-10 mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
             {children}
           </main>
