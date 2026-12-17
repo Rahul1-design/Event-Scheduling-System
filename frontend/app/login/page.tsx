@@ -8,7 +8,7 @@ import Link from "next/link";
 import { AuthShell } from "@/components/AuthShell";
 import { OAuthButtons } from "@/components/OAuthButtons";
 import { OAuthError } from "@/components/OAuthError";
-import { TextField } from "@/components/fields";
+import { PasswordField, TextField } from "@/components/fields";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 
@@ -47,7 +47,7 @@ export default function LoginPage() {
       footer={
         <p>
           New here?{" "}
-          <Link href="/register" className="font-semibold text-primary underline">
+          <Link href="/register" className="font-semibold text-accent-strong underline underline-offset-2 transition-colors hover:text-primary">
             Create an account
           </Link>
         </p>
@@ -62,21 +62,22 @@ export default function LoginPage() {
           name="email"
           type="email"
           autoComplete="email"
+          placeholder="you@example.com"
           required
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
-        <TextField
+        <PasswordField
           label="Password"
           name="password"
-          type="password"
           autoComplete="current-password"
+          placeholder="Enter your password"
           required
           minLength={8}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        <Button className="cursor-pointer" type="submit" pending={pending}>
+        <Button className="mt-1 w-full" type="submit" pending={pending}>
           Sign in
         </Button>
       </form>

@@ -7,6 +7,7 @@ import { Card, SectionTitle } from "@/components/Card";
 import { EmptyState } from "@/components/EmptyState";
 import { ErrorState } from "@/components/ErrorState";
 import { SelectField, TextAreaField, TextField } from "@/components/fields";
+import { ConfirmDialog } from "@/components/Modal";
 import { Query } from "@/components/Query";
 import { StatusBadge } from "@/components/StatusBadge";
 import { VenueTimeline } from "@/components/VenueTimeline";
@@ -38,19 +39,35 @@ export function SchedulePanel({ event, onDone }: { event: EventItem; onDone: () 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     void manual
-      .run(() => request(`/events/${event.id}/schedule`, { method: "POST", body: { venueId, startsAt: localInputToIso(start) } }))
+      .run(
+        () => request(`/events/${event.id}/schedule`, { method: "POST", body: { venueId, startsAt: localInputToIso(start) } }),
+        "Could not request this slot",
+        "Slot requested. The venue manager will review it.",
+      )
       .then((ok) => ok && onDone());
   }
 
   return (
     <Card>
       <SectionTitle>Schedule this event</SectionTitle>
-      <p className="mb-4 text-sm text-muted">
+      <p className="mb-4 text-sm leading-6 text-muted">
         Pick a venue and start time yourself, or let the scheduler find a slot. The venue manager approves the request afterwards.
       </p>
-      <div className="mb-5 flex flex-col gap-2 rounded-md border border-line bg-canvas p-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm">Let the system search all venues for a conflict-free slot.</p>
-        <Button variant="secondary" pending={auto.pending} onClick={() => void auto.run(() => request("/events/auto-schedule", { method: "POST", body: { eventIds: [event.id], dryRun: false } }), "No venue and time works for this event").then((ok) => ok && onDone())}>
+      <div className="mb-5 flex flex-col gap-3 rounded-xl border border-line bg-canvas/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-body">Let the system search all venues for a conflict-free slot.</p>
+        <Button
+          variant="secondary"
+          pending={auto.pending}
+          onClick={() =>
+            void auto
+              .run(
+                () => request("/events/auto-schedule", { method: "POST", body: { eventIds: [event.id], dryRun: false } }),
+                "No venue and time works for this event",
+                "Slot found and sent to the venue manager for approval.",
+              )
+              .then((ok) => ok && onDone())
+          }
+        >
           Find a slot for me
         </Button>
       </div>
@@ -59,14 +76,14 @@ export function SchedulePanel({ event, onDone }: { event: EventItem; onDone: () 
         <Query query={venues}>
           {({ venues: list }) =>
             list.length === 0 ? (
-              <EmptyState title="No venue is large enough" description={`No active venue holds ${event.expectedAttendees} people. Lower the expected attendance or ask a venue manager to add a larger venue.`} />
+              <EmptyState title="No venue is large enough" description={`No active venue holds ${event.expectedAttendees} people. Lower the expected attendance or ask a venue manager to add a larger venue.`} icon="building" />
             ) : (
               <div className="grid gap-4 sm:grid-cols-2">
                 <SelectField label="Venue" name="venue" required value={venueId} onChange={(e) => setVenueId(e.target.value)}>
                   <option value="">Choose a venue</option>
-                  {list.map((v) => (
-                    <option key={v.id} value={v.id}>
-                      {v.name} ({v.city}, {v.capacity} seats)
+                  {list.map((venue) => (
+                    <option key={venue.id} value={venue.id}>
+                      {venue.name} ({venue.city}, {venue.capacity} seats)
                     </option>
                   ))}
                 </SelectField>
@@ -75,7 +92,7 @@ export function SchedulePanel({ event, onDone }: { event: EventItem; onDone: () 
             )
           }
         </Query>
-        {venueId ? <Query query={schedule}>{(s) => <VenueTimeline availability={s.availability} busy={s.busy} proposed={proposed} />}</Query> : null}
+        {venueId ? <Query query={schedule}>{(data) => <VenueTimeline availability={data.availability} busy={data.busy} proposed={proposed} />}</Query> : null}
         {manual.error ? <ErrorState message={manual.error} /> : null}
         <div>
           <Button type="submit" pending={manual.pending} disabled={!venueId || !start}>
@@ -98,14 +115,21 @@ export function ApprovalPanel({ event, onDone }: { event: EventItem; onDone: () 
   return (
     <Card className="border-caution/40">
       <SectionTitle>Approval needed</SectionTitle>
-      <p className="mb-4 text-sm text-muted">Approving confirms the slot and opens the event for booking. Rejecting frees the time at your venue.</p>
+      <p className="mb-4 text-sm leading-6 text-muted">Approving confirms the slot and opens the event for booking. Rejecting frees the time at your venue.</p>
       {approve.error ? <ErrorState message={approve.error} /> : null}
       {rejecting ? (
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
-            void reject.run(() => request(`/events/${event.id}/reject`, { method: "POST", body: { reason } })).then((ok) => ok && onDone());
+            void reject
+              .run(() => request(`/events/${event.id}/reject`, { method: "POST", body: { reason } }), "Could not reject request", "Request rejected and the slot released.")
+              .then((ok) => {
+                if (ok) {
+                  setRejecting(false);
+                  onDone();
+                }
+              });
           }}
         >
           <TextAreaField label="Reason for rejecting" name="reason" required minLength={3} maxLength={300} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -121,7 +145,14 @@ export function ApprovalPanel({ event, onDone }: { event: EventItem; onDone: () 
         </form>
       ) : (
         <div className="flex gap-2">
-          <Button pending={approve.pending} onClick={() => void approve.run(() => request(`/events/${event.id}/approve`, { method: "POST" })).then((ok) => ok && onDone())}>
+          <Button
+            pending={approve.pending}
+            onClick={() =>
+              void approve
+                .run(() => request(`/events/${event.id}/approve`, { method: "POST" }), "Could not approve request", "Event approved and opened for booking.")
+                .then((ok) => ok && onDone())
+            }
+          >
             Approve
           </Button>
           <Button variant="danger" onClick={() => setRejecting(true)}>
@@ -137,41 +168,62 @@ export function ApprovalPanel({ event, onDone }: { event: EventItem; onDone: () 
 export function FinalizePanel({ event, onDone }: { event: EventItem; onDone: () => void }) {
   const { request } = useAuth();
   const [notes, setNotes] = useState("");
+  const [confirmNotHeld, setConfirmNotHeld] = useState(false);
   const finalize = useAction();
 
   function submit(outcome: "COMPLETED" | "NOT_HELD") {
-    if (outcome === "NOT_HELD" && !window.confirm("Mark this event as not held? Paid bookings will be refunded and tickets cancelled.")) {
-      return;
-    }
     void finalize
-      .run(() => request(`/events/${event.id}/complete`, { method: "POST", body: { outcome, notes: notes.trim() || undefined } }))
-      .then((ok) => ok && onDone());
+      .run(
+        () => request(`/events/${event.id}/complete`, { method: "POST", body: { outcome, notes: notes.trim() || undefined } }),
+        "Could not save the outcome",
+        outcome === "COMPLETED" ? "Event marked as completed." : "Event marked as not held. Paid bookings were refunded.",
+      )
+      .then((ok) => {
+        if (ok) {
+          setConfirmNotHeld(false);
+          onDone();
+        }
+      });
   }
 
   return (
-    <Card className="border-caution/40">
-      <SectionTitle>Did this event happen?</SectionTitle>
-      <p className="mb-4 text-sm text-muted">
-        The scheduled time has passed. Confirm the outcome so tickets close and reports stay accurate.
-      </p>
-      <TextAreaField
-        label="Notes (optional)"
-        name="notes"
-        maxLength={500}
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        hint="For example: cancelled by the organizer, rescheduled, or any attendance notes."
+    <>
+      <Card className="border-caution/40">
+        <SectionTitle>Did this event happen?</SectionTitle>
+        <p className="mb-4 text-sm leading-6 text-muted">
+          The scheduled time has passed. Confirm the outcome so tickets close and reports stay accurate.
+        </p>
+        <TextAreaField
+          label="Notes (optional)"
+          name="notes"
+          maxLength={500}
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          hint="For example: cancelled by the organizer, rescheduled, or any attendance notes."
+        />
+        {finalize.error ? <div className="my-3"><ErrorState message={finalize.error} /></div> : null}
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button pending={finalize.pending} onClick={() => submit("COMPLETED")}>
+            Mark as completed
+          </Button>
+          <Button variant="danger" pending={finalize.pending} onClick={() => setConfirmNotHeld(true)}>
+            Did not happen
+          </Button>
+        </div>
+      </Card>
+      <ConfirmDialog
+        open={confirmNotHeld}
+        onClose={() => {
+          if (!finalize.pending) setConfirmNotHeld(false);
+        }}
+        title="Mark this event as not held?"
+        message="Paid bookings will be refunded and tickets cancelled. This cannot be undone."
+        confirmLabel="Mark as not held"
+        variant="danger"
+        pending={finalize.pending}
+        onConfirm={() => submit("NOT_HELD")}
       />
-      {finalize.error ? <div className="my-3"><ErrorState message={finalize.error} /></div> : null}
-      <div className="mt-3 flex flex-wrap gap-2">
-        <Button pending={finalize.pending} onClick={() => submit("COMPLETED")}>
-          Mark as completed
-        </Button>
-        <Button variant="danger" pending={finalize.pending} onClick={() => submit("NOT_HELD")}>
-          Did not happen
-        </Button>
-      </div>
-    </Card>
+    </>
   );
 }
 
@@ -180,6 +232,7 @@ export function BookingsPanel({ event, onChange }: { event: EventItem; onChange:
   const { request, user } = useAuth();
   const query = useQuery<{ bookings: StaffBooking[] }>(`/events/${event.id}/bookings`);
   const [summary, setSummary] = useState("");
+  const [refunding, setRefunding] = useState<StaffBooking | null>(null);
   const process = useAction();
   const refund = useAction();
 
@@ -190,65 +243,102 @@ export function BookingsPanel({ event, onChange }: { event: EventItem; onChange:
     onChange();
   }
 
+  function confirmRefund() {
+    if (!refunding) return;
+    void refund
+      .run(() => request(`/bookings/${refunding.id}/refund`, { method: "POST" }), "Could not refund this booking", "Booking refunded and tickets cancelled.")
+      .then((ok) => {
+        if (ok) {
+          setRefunding(null);
+          query.reload();
+          onChange();
+        }
+      });
+  }
+
   return (
-    <Card>
-      <SectionTitle
-        action={
-          <Button size="sm" pending={process.pending} onClick={() => void process.run(processRequests)}>
-            Process booking requests
-          </Button>
-        }
-      >
-        Bookings
-      </SectionTitle>
-      <p className="mb-3 text-sm text-muted">Requests are served in priority order: VIP first, then earliest request. Requests that do not fit join the waitlist.</p>
-      {summary ? <p className="mb-3 rounded-md bg-ok-soft px-3 py-2 text-sm text-ok">{summary}</p> : null}
-      {process.error ? <ErrorState message={process.error} /> : null}
-      {refund.error ? <ErrorState message={refund.error} /> : null}
-      <Query query={query}>
-        {({ bookings }) =>
-          bookings.length === 0 ? (
-            <p className="text-sm text-muted">No one has requested seats yet.</p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[34rem] text-left text-sm">
-                <thead className="text-muted">
-                  <tr>
-                    <th className="py-2 pr-3 font-medium">Attendee</th>
-                    <th className="py-2 pr-3 font-medium">Seats</th>
-                    <th className="py-2 pr-3 font-medium">Tier</th>
-                    <th className="py-2 pr-3 font-medium">Status</th>
-                    <th className="py-2 pr-3 font-medium">Payment</th>
-                    <th className="py-2 font-medium"><span className="sr-only">Actions</span></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {bookings.map((b) => (
-                    <tr key={b.id}>
-                      <td className="py-2 pr-3">
-                        {b.attendee.name}
-                        <span className="block text-xs text-muted">{b.attendee.email}</span>
-                      </td>
-                      <td className="py-2 pr-3">{b.seats}</td>
-                      <td className="py-2 pr-3"><StatusBadge status={b.tier} /></td>
-                      <td className="py-2 pr-3"><StatusBadge status={b.status} /></td>
-                      <td className="py-2 pr-3">{b.payment ? <StatusBadge status={b.payment.status} /> : null} <span className="text-xs text-muted">{formatMoney(b.totalAmount)}</span></td>
-                      <td className="py-2 text-right">
-                        {b.payment?.status === "PAID" && b.status !== "CANCELLED" && can(user, "booking:refund") ? (
-                          <Button size="sm" variant="danger" disabled={refund.pending} onClick={() => { if (window.confirm("Refund this booking and cancel its tickets?")) void refund.run(() => request(`/bookings/${b.id}/refund`, { method: "POST" })).then((ok) => { if (ok) { query.reload(); onChange(); } }); }}>
-                            Refund
-                          </Button>
-                        ) : null}
-                      </td>
+    <>
+      <Card>
+        <SectionTitle
+          action={
+            <Button
+              size="sm"
+              pending={process.pending}
+              onClick={() => void process.run(processRequests, "Could not process bookings", "Booking requests processed.")}
+            >
+              Process booking requests
+            </Button>
+          }
+        >
+          Bookings
+        </SectionTitle>
+        <p className="mb-3 text-sm leading-6 text-muted">Requests are served in priority order: VIP first, then earliest request. Requests that do not fit join the waitlist.</p>
+        {summary ? <p className="mb-3 rounded-xl border border-ok/25 bg-ok-soft px-3.5 py-2.5 text-sm text-ok">{summary}</p> : null}
+        {process.error ? <ErrorState message={process.error} /> : null}
+        {refund.error ? <ErrorState message={refund.error} /> : null}
+        <Query query={query}>
+          {({ bookings }) =>
+            bookings.length === 0 ? (
+              <p className="text-sm text-muted">No one has requested seats yet.</p>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[34rem] text-left text-sm">
+                  <thead className="text-xs tracking-wide text-muted uppercase">
+                    <tr className="border-b border-line">
+                      <th className="py-2.5 pr-3 font-medium">Attendee</th>
+                      <th className="py-2.5 pr-3 font-medium">Seats</th>
+                      <th className="py-2.5 pr-3 font-medium">Tier</th>
+                      <th className="py-2.5 pr-3 font-medium">Status</th>
+                      <th className="py-2.5 pr-3 font-medium">Payment</th>
+                      <th className="py-2.5 text-right font-medium"><span className="sr-only">Actions</span></th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )
-        }
-      </Query>
-    </Card>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {bookings.map((booking) => (
+                      <tr key={booking.id} className="transition-colors hover:bg-canvas/50">
+                        <td className="py-3 pr-3">
+                          <span className="font-medium text-ink">{booking.attendee.name}</span>
+                          <span className="block text-xs text-muted">{booking.attendee.email}</span>
+                        </td>
+                        <td className="py-3 pr-3">{booking.seats}</td>
+                        <td className="py-3 pr-3"><StatusBadge status={booking.tier} /></td>
+                        <td className="py-3 pr-3"><StatusBadge status={booking.status} /></td>
+                        <td className="py-3 pr-3">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {booking.payment ? <StatusBadge status={booking.payment.status} /> : null}
+                            <span className="text-xs text-muted">{formatMoney(booking.totalAmount)}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 text-right">
+                          {booking.payment?.status === "PAID" && booking.status !== "CANCELLED" && can(user, "booking:refund") ? (
+                            <Button size="sm" variant="danger" disabled={refund.pending} onClick={() => setRefunding(booking)}>
+                              Refund
+                            </Button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )
+          }
+        </Query>
+      </Card>
+
+      <ConfirmDialog
+        open={refunding !== null}
+        onClose={() => {
+          if (!refund.pending) setRefunding(null);
+        }}
+        title="Refund this booking?"
+        message={refunding ? `Refund ${formatMoney(refunding.totalAmount)} to ${refunding.attendee.name} and cancel their tickets? This cannot be undone.` : ""}
+        confirmLabel="Refund booking"
+        variant="danger"
+        pending={refund.pending}
+        onConfirm={confirmRefund}
+      />
+    </>
   );
 }
 
@@ -269,7 +359,13 @@ export function BookPanel({ event }: { event: EventItem }) {
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
-          void book.run(() => request("/bookings", { method: "POST", body: { eventId: event.id, seats: Number(seats), tier } })).then((ok) => ok && router.push("/bookings"));
+          void book
+            .run(
+              () => request("/bookings", { method: "POST", body: { eventId: event.id, seats: Number(seats), tier } }),
+              "Could not request seats",
+              "Seats requested. Track the status in My bookings.",
+            )
+            .then((ok) => ok && router.push("/bookings"));
         }}
       >
         <div className="grid gap-4 sm:grid-cols-2">
@@ -279,8 +375,8 @@ export function BookPanel({ event }: { event: EventItem }) {
             {event.vipTicketPrice ? <option value="VIP">VIP ({formatMoney(event.vipTicketPrice)})</option> : null}
           </SelectField>
         </div>
-        <p className="text-sm text-muted">
-          Total: <strong className="text-ink">{formatMoney(total)}</strong>. Your request joins the queue and is confirmed in priority order. You pay after it is confirmed.
+        <p className="rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-sm text-muted">
+          Total: <strong className="font-semibold text-ink">{formatMoney(total)}</strong>. Your request joins the queue and is confirmed in priority order. You pay after it is confirmed.
         </p>
         {book.error ? <ErrorState message={book.error} /> : null}
         <div>

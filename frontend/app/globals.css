@@ -1,102 +1,372 @@
 @import "tailwindcss";
 
-@theme {
-  --color-canvas: #f4f7fc;
-  --color-surface: #ffffff;
-  --color-ink: #192b45;
-  --color-body: #40516a;
-  --color-muted: #718096;
-  --color-line: #dce5f0;
-  --color-nav: #14233b;
-  --color-primary: #244b7a;
-  --color-primary-strong: #193b65;
-  --color-accent: #6b9fe8;
-  --color-accent-strong: #3d6fb8;
-  --color-accent-soft: #eaf1fa;
-  --color-frost: #a8c9ed;
-  --color-gold: #d9a21b;
-  --color-danger: #b4233a;
-  --color-danger-soft: #fbe9ec;
-  --color-ok: #1f7a6b;
-  --color-ok-soft: #e2f3ef;
-  --color-caution: #3d6fb8;
-  --color-caution-soft: #e6eef9;
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+
+  --app-canvas: #f6f8fc;
+  --app-surface: #ffffff;
+  --app-elevated: #ffffff;
+  --app-ink: #202b3c;
+  --app-body: #46556c;
+  --app-muted: #778397;
+  --app-line: #e4e9f0;
+  --app-line-strong: #d4dde9;
+
+  --app-nav: #101d31;
+  --app-nav-text: #f8fafc;
+  --app-nav-muted: #b6c5da;
+
+  --app-primary: #3978d6;
+  --app-primary-strong: #2c62b5;
+  --app-primary-contrast: #ffffff;
+  --app-accent: #6ea8fe;
+  --app-accent-strong: #2b5eae;
+  --app-accent-soft: #eaf2fe;
+  --app-frost: #a8c9ed;
+  --app-gold: #d9a21b;
+
+  --app-danger: #b9273d;
+  --app-danger-soft: #fdecef;
+  --app-ok: #167a68;
+  --app-ok-soft: #e3f4ef;
+  --app-caution: #3b6fc4;
+  --app-caution-soft: #eaf2fe;
+
+  --app-glass-bg: rgb(255 255 255 / 0.82);
+  --app-glass-border: rgb(255 255 255 / 0.86);
+  --app-glass-shadow: 0 18px 44px -24px rgb(16 29 49 / 0.38);
+  --app-shadow: 0 1px 2px rgb(16 29 49 / 0.04), 0 12px 32px -20px rgb(16 29 49 / 0.3);
+  --app-shadow-lift: 0 2px 4px rgb(16 29 49 / 0.05), 0 22px 44px -24px rgb(16 29 49 / 0.36);
+  --app-body-glow:
+    radial-gradient(1100px 560px at 88% -8%, rgb(57 120 214 / 0.1), transparent 62%),
+    radial-gradient(900px 520px at -8% 12%, rgb(110 168 254 / 0.08), transparent 58%);
+}
+
+.dark {
+  color-scheme: dark;
+
+  --app-canvas: #0f172a;
+  --app-surface: #182235;
+  --app-elevated: #202d42;
+  --app-ink: #f1f5f9;
+  --app-body: #cbd5e1;
+  --app-muted: #a0aec0;
+  --app-line: #2d3b50;
+  --app-line-strong: #3a4b63;
+
+  --app-nav: #0b1220;
+  --app-nav-text: #f8fafc;
+  --app-nav-muted: #9fb0c8;
+
+  --app-primary: #6ea8fe;
+  --app-primary-strong: #8bb9ff;
+  --app-primary-contrast: #0b1220;
+  --app-accent: #6ea8fe;
+  --app-accent-strong: #8bb9ff;
+  --app-accent-soft: #1c3354;
+  --app-frost: #a8c9ed;
+  --app-gold: #e3b341;
+
+  --app-danger: #ff8095;
+  --app-danger-soft: #3a1e28;
+  --app-ok: #4fd1b8;
+  --app-ok-soft: #153a34;
+  --app-caution: #8bb9ff;
+  --app-caution-soft: #1c3354;
+
+  --app-glass-bg: rgb(24 34 53 / 0.8);
+  --app-glass-border: rgb(148 163 184 / 0.2);
+  --app-glass-shadow: 0 20px 48px -24px rgb(0 0 0 / 0.65);
+  --app-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 14px 36px -22px rgb(0 0 0 / 0.7);
+  --app-shadow-lift: 0 2px 6px rgb(0 0 0 / 0.35), 0 24px 48px -24px rgb(0 0 0 / 0.8);
+  --app-body-glow:
+    radial-gradient(1100px 560px at 88% -8%, rgb(110 168 254 / 0.12), transparent 62%),
+    radial-gradient(900px 520px at -8% 12%, rgb(57 120 214 / 0.1), transparent 58%);
+}
+
+@theme inline {
+  --color-canvas: var(--app-canvas);
+  --color-surface: var(--app-surface);
+  --color-elevated: var(--app-elevated);
+  --color-ink: var(--app-ink);
+  --color-body: var(--app-body);
+  --color-muted: var(--app-muted);
+  --color-line: var(--app-line);
+  --color-line-strong: var(--app-line-strong);
+  --color-nav: var(--app-nav);
+  --color-nav-text: var(--app-nav-text);
+  --color-nav-muted: var(--app-nav-muted);
+  --color-primary: var(--app-primary);
+  --color-primary-strong: var(--app-primary-strong);
+  --color-primary-contrast: var(--app-primary-contrast);
+  --color-accent: var(--app-accent);
+  --color-accent-strong: var(--app-accent-strong);
+  --color-accent-soft: var(--app-accent-soft);
+  --color-frost: var(--app-frost);
+  --color-gold: var(--app-gold);
+  --color-danger: var(--app-danger);
+  --color-danger-soft: var(--app-danger-soft);
+  --color-ok: var(--app-ok);
+  --color-ok-soft: var(--app-ok-soft);
+  --color-caution: var(--app-caution);
+  --color-caution-soft: var(--app-caution-soft);
   --font-sans: var(--font-source-sans), system-ui, sans-serif;
   --font-display: var(--font-archivo-narrow), "Arial Narrow", system-ui, sans-serif;
 }
 
+html {
+  scroll-behavior: smooth;
+  background-color: var(--app-canvas);
+}
+
 body {
-  background-color: var(--color-canvas);
-  background-image: linear-gradient(180deg, #eaf1fb 0%, #f4f7fc 34%, #fbfcfe 100%);
+  background-color: var(--app-canvas);
+  background-image: var(--app-body-glow);
   background-attachment: fixed;
-  color: var(--color-body);
+  color: var(--app-body);
   font-family: var(--font-sans);
   font-size: 1.0625rem;
   line-height: 1.55;
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+::selection {
+  background-color: color-mix(in srgb, var(--app-accent) 30%, transparent);
+  color: var(--app-ink);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-accent-strong);
+  outline: 2px solid var(--app-primary);
   outline-offset: 2px;
 }
 
-/* The header is dark navy, so its focus ring must be light to stay visible. */
 .site-header :focus-visible {
-  outline-color: var(--color-frost);
+  outline-color: var(--app-frost);
 }
 
 .site-header {
-  position: relative;
-  /* Solid, opaque navy so the snowfall never shows through the bar. */
-  background-color: #14233b;
-  color: #ffffff;
-  /* Above the fixed snowfall canvas (z-0) and the page content (z-10). */
+  position: sticky;
+  top: 0;
   z-index: 50;
-  border-bottom: 1px solid #2c4466;
-  box-shadow: 0 1px 0 rgba(20, 35, 59, 0.2);
+  background-color: color-mix(in srgb, var(--app-nav) 94%, transparent);
+  color: var(--app-nav-text);
+  border-bottom: 1px solid color-mix(in srgb, var(--app-line) 35%, transparent);
+  box-shadow: 0 10px 30px -24px rgb(0 0 0 / 0.7);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #8492a6;
-  opacity: 1;
+  color: var(--app-muted);
+  opacity: 0.8;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+.theme-transition,
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition:
+    background-color 240ms ease,
+    border-color 240ms ease,
+    color 200ms ease,
+    fill 200ms ease,
+    box-shadow 240ms ease !important;
+}
+
+/* Card and control helpers */
+.card-surface {
+  border: 1px solid var(--app-line);
+  background-color: var(--app-surface);
+  box-shadow: var(--app-shadow);
+}
+
+.lift {
+  transition:
+    transform 200ms ease,
+    box-shadow 200ms ease,
+    border-color 200ms ease,
+    background-color 200ms ease;
+}
+
+.lift:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in srgb, var(--app-accent) 65%, var(--app-line));
+  box-shadow: var(--app-shadow-lift);
+}
+
+.app-grid-bg {
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--app-line) 55%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--app-line) 55%, transparent) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse at center, black 35%, transparent 78%);
 }
 
 /* Booked time: diagonal hatching reads as "taken". */
 .hatched {
   background-image: repeating-linear-gradient(
     135deg,
-    var(--color-danger) 0 2px,
+    var(--app-danger) 0 2px,
     transparent 2px 6px
   );
   opacity: 0.7;
 }
 
-/* Small logo mark: a free slot (icy outline) with a booked stripe fill. */
+/* Small logo mark: a free slot with a striped fill. */
 .mark {
   display: inline-block;
-  width: 1.1rem;
-  height: 1.1rem;
-  border: 2px solid var(--color-frost);
+  width: 1.2rem;
+  height: 1.2rem;
+  flex-shrink: 0;
+  border: 2px solid var(--app-frost);
+  border-radius: 0.25rem;
   background-image: repeating-linear-gradient(
     135deg,
-    var(--color-accent) 0 2px,
+    var(--app-accent) 0 2px,
     transparent 2px 5px
   );
 }
 
-/* Frosted glass: see-through enough that snow and leaves stay visible behind it. */
 .glass {
-  background-color: rgb(255 255 255 / 0.78);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border: 1px solid rgb(255 255 255 / 0.75);
-  box-shadow: 0 12px 32px -14px rgb(20 35 59 / 0.28);
+  background-color: var(--app-glass-bg);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--app-glass-border);
+  box-shadow: var(--app-glass-shadow);
+}
+
+/* Motion */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--app-accent) 45%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+.animate-page {
+  animation: page-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-fade {
+  animation: fade-in 300ms ease both;
+}
+
+.animate-float {
+  animation: float-soft 6s ease-in-out infinite;
+}
+
+.animate-pulse-ring {
+  animation: pulse-ring 2s ease-out infinite;
+}
+
+.modal-overlay {
+  animation: overlay-in 180ms ease both;
+}
+
+.modal-panel {
+  animation: modal-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.drawer-panel {
+  animation: drawer-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.toast-item {
+  animation: toast-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .lift:hover {
+    transform: none;
+  }
 }

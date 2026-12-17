@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/Button";
 import { Card, SectionTitle } from "@/components/Card";
+import { ConfirmDialog } from "@/components/Modal";
 import { ErrorState } from "@/components/ErrorState";
 import { EventForm } from "@/components/EventForm";
 import { PageHeader } from "@/components/PageHeader";
@@ -13,6 +14,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { useAuth } from "@/lib/auth";
 import { formatDuration, formatMoney, formatRange } from "@/lib/format";
 import { can } from "@/lib/permissions";
+import { useToast } from "@/lib/toast";
 import type { EventItem } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 import { useQuery } from "@/lib/useQuery";
@@ -22,17 +24,30 @@ import { ApprovalPanel, BookPanel, BookingsPanel, FinalizePanel, SchedulePanel }
 function Fact({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-xs uppercase tracking-wide text-muted">{label}</dt>
-      <dd className="mt-0.5 text-sm text-ink">{children}</dd>
+      <dt className="text-xs font-medium tracking-wide text-muted uppercase">{label}</dt>
+      <dd className="mt-1 text-sm font-medium text-ink">{children}</dd>
     </div>
   );
 }
 
 function EventContent({ id }: { id: string }) {
   const { user, request } = useAuth();
+  const { toast } = useToast();
   const query = useQuery<{ event: EventItem }>(`/events/${id}`);
   const [editing, setEditing] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
   const cancel = useAction();
+
+  function confirmCancel() {
+    void cancel
+      .run(() => request(`/events/${id}/cancel`, { method: "POST" }), "Could not cancel event", "Event cancelled.")
+      .then((ok) => {
+        if (ok) {
+          setCancelOpen(false);
+          query.reload();
+        }
+      });
+  }
 
   return (
     <Query query={query}>
@@ -52,16 +67,13 @@ function EventContent({ id }: { id: string }) {
               description={event.description ?? undefined}
               actions={
                 <>
-                  {editable ? <Button variant="secondary" onClick={() => setEditing((v) => !v)}>{editing ? "Close editor" : "Edit details"}</Button> : null}
+                  {editable ? (
+                    <Button variant="secondary" onClick={() => setEditing((value) => !value)}>
+                      {editing ? "Close editor" : "Edit details"}
+                    </Button>
+                  ) : null}
                   {canCancel ? (
-                    <Button
-                      variant="danger"
-                      pending={cancel.pending}
-                      onClick={() => {
-                        if (!window.confirm("Cancel this event? Bookings will be cancelled and paid tickets refunded.")) return;
-                        void cancel.run(() => request(`/events/${id}/cancel`, { method: "POST" })).then((ok) => ok && reload());
-                      }}
-                    >
+                    <Button variant="danger" onClick={() => setCancelOpen(true)}>
                       Cancel event
                     </Button>
                   ) : null}
@@ -73,8 +85,8 @@ function EventContent({ id }: { id: string }) {
               <ErrorState message={`The venue manager rejected this request: ${event.rejectionReason}. Edit the event or choose another slot.`} />
             ) : null}
             {event.status === "COMPLETED" || event.status === "NOT_HELD" ? (
-              <Card>
-                <p className="text-sm text-muted">
+              <Card className="border-ok/25 bg-ok-soft/50">
+                <p className="text-sm leading-6 text-body">
                   {event.status === "COMPLETED"
                     ? "This event was confirmed as completed."
                     : "This event was marked as not held. Paid bookings were refunded and tickets cancelled."}
@@ -82,9 +94,10 @@ function EventContent({ id }: { id: string }) {
                 </p>
               </Card>
             ) : null}
+
             <Card>
-              <div className="mb-3"><StatusBadge status={event.phase} /></div>
-              <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mb-4"><StatusBadge status={event.phase} /></div>
+              <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 <Fact label="When">{formatRange(event.startsAt, event.endsAt)}</Fact>
                 <Fact label="Where">{event.venue ? `${event.venue.name}, ${event.venue.city}` : "Not scheduled yet"}</Fact>
                 <Fact label="Duration">{formatDuration(event.durationMinutes)}</Fact>
@@ -106,6 +119,7 @@ function EventContent({ id }: { id: string }) {
                   onCancel={() => setEditing(false)}
                   onSubmit={async (values) => {
                     await request(`/events/${id}`, { method: "PATCH", body: values });
+                    toast("Event details updated.", "success");
                     setEditing(false);
                     reload();
                   }}
@@ -115,14 +129,31 @@ function EventContent({ id }: { id: string }) {
 
             {editable ? <SchedulePanel event={event} onDone={reload} /> : null}
             {isOrganizer && event.status === "PENDING_APPROVAL" ? (
-              <Card>
-                <p className="text-sm text-muted">Your request is with the venue manager. You will see the result here once they respond.</p>
+              <Card className="border-caution/30">
+                <p className="flex items-start gap-2.5 text-sm text-body">
+                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-caution" aria-hidden />
+                  Your request is with the venue manager. You will see the result here once they respond.
+                </p>
               </Card>
             ) : null}
             {isManager && event.status === "PENDING_APPROVAL" ? <ApprovalPanel event={event} onDone={reload} /> : null}
             {canFinalize ? <FinalizePanel event={event} onDone={reload} /> : null}
             {(isOrganizer || isManager) && event.status === "SCHEDULED" ? <BookingsPanel event={event} onChange={reload} /> : null}
             {user?.role === "ATTENDEE" && event.status === "SCHEDULED" ? <BookPanel event={event} /> : null}
+
+            <ConfirmDialog
+              open={cancelOpen}
+              onClose={() => {
+                if (!cancel.pending) setCancelOpen(false);
+              }}
+              title="Cancel this event?"
+              message="Bookings will be cancelled and paid tickets refunded. This cannot be undone."
+              confirmLabel="Cancel event"
+              cancelLabel="Keep event"
+              variant="danger"
+              pending={cancel.pending}
+              onConfirm={confirmCancel}
+            />
           </div>
         );
       }}

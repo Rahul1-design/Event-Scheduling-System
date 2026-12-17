@@ -6,9 +6,11 @@ import { useState } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
+import { Icon } from "@/components/Icon";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useCountdown } from "@/lib/useCountdown";
+import { useToast } from "@/lib/toast";
 
 const RESEND_WAIT_SECONDS = 60;
 
@@ -17,6 +19,7 @@ export function VerifyEmailForm() {
   const params = useSearchParams();
   const email = params.get("email") ?? "";
   const { verifyEmail, resendVerification } = useAuth();
+  const { toast } = useToast();
 
   const [code, setCode] = useState("");
   const [error, setError] = useState("");
@@ -60,8 +63,11 @@ export function VerifyEmailForm() {
       start(RESEND_WAIT_SECONDS);
       setCode("");
       setNotice("A new code is on its way. Check your inbox and your spam folder.");
+      toast("Verification code sent.", "success");
     } catch {
-      setError("Could not request a new code. Try again in a moment.");
+      const message = "Could not request a new code. Try again in a moment.";
+      setError(message);
+      toast(message, "error");
     }
   }
 
@@ -72,11 +78,11 @@ export function VerifyEmailForm() {
         description="We could not tell which account to verify."
         footer={
           <p>
-            <Link href="/register" className="font-semibold text-primary underline">
+            <Link href="/register" className="font-semibold text-accent-strong underline underline-offset-2">
               Create an account
             </Link>{" "}
             or{" "}
-            <Link href="/login" className="font-semibold text-primary underline">
+            <Link href="/login" className="font-semibold text-accent-strong underline underline-offset-2">
               sign in
             </Link>
             .
@@ -95,7 +101,7 @@ export function VerifyEmailForm() {
       footer={
         <p>
           Wrong address?{" "}
-          <Link href="/register" className="font-semibold text-primary underline">
+          <Link href="/register" className="font-semibold text-accent-strong underline underline-offset-2">
             Start again
           </Link>
         </p>
@@ -104,7 +110,8 @@ export function VerifyEmailForm() {
       <div className="flex flex-col gap-4">
         {error ? <ErrorState message={error} /> : null}
         {notice ? (
-          <p role="status" className="rounded-lg border border-line bg-white/70 px-3 py-2 text-sm text-body">
+          <p role="status" className="flex items-start gap-2 rounded-xl border border-accent/25 bg-accent-soft px-3.5 py-2.5 text-sm text-body">
+            <Icon name="info" className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong" />
             {notice}
           </p>
         ) : null}
@@ -122,7 +129,7 @@ export function VerifyEmailForm() {
             autoFocus
             disabled={pending}
             placeholder="000000"
-            className="h-14 rounded-lg border border-line bg-white px-3 text-center text-2xl font-semibold tracking-[0.5em] text-ink placeholder:text-line focus:border-primary disabled:opacity-60"
+            className="h-14 rounded-xl border border-line bg-surface px-3 text-center text-2xl font-semibold tracking-[0.5em] text-ink outline-none transition-all placeholder:text-line focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:opacity-60"
           />
         </label>
         <Button pending={pending} disabled={code.length !== 6} onClick={() => void submit(code)}>

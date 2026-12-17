@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Icon } from "./Icon";
 
 /**
  * A small working model of the scheduler's core rule, for the home page.
@@ -39,7 +40,7 @@ function judge(start: number, length: number): Verdict {
 }
 
 const verdictStyle: Record<Verdict["kind"], string> = {
-  free: "border-[#244b7a] bg-[#6b9fe8] text-[#14233b]",
+  free: "border-primary bg-accent text-primary-contrast",
   clash: "border-danger bg-danger text-white",
   closed: "border-danger bg-danger text-white",
 };
@@ -52,9 +53,12 @@ export function DaySheet() {
   const shownEnd = Math.min(start + length, CLOSE);
 
   return (
-    <div className="min-w-0 rounded-md border border-line bg-surface p-4 sm:p-5">
+    <div className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-lg sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="font-display text-xl font-bold tracking-tight text-ink">Grand Hall, Saturday</h2>
+        <h2 className="flex items-center gap-2 font-display text-xl font-bold tracking-tight text-ink">
+          <Icon name="building" className="h-5 w-5 text-accent-strong" />
+          Grand Hall, Saturday
+        </h2>
         <p className="text-sm text-muted">Open {pad(OPEN)} to {pad(CLOSE)}</p>
       </div>
       <p className="mt-1 text-sm text-muted">Pick when your event starts and how long it runs.</p>
@@ -62,7 +66,7 @@ export function DaySheet() {
       <div className="mt-4 overflow-x-auto pb-1">
         <div className="min-w-[30rem]">
           <div className="relative">
-            <div className="grid grid-cols-12 overflow-hidden rounded-sm border border-line bg-accent-soft">
+            <div className="grid grid-cols-12 overflow-hidden rounded-lg border border-line bg-accent-soft">
               {HOURS.map((hour) => {
                 const booked = BOOKED.some((b) => hour >= b.start && hour < b.end);
                 return (
@@ -72,7 +76,7 @@ export function DaySheet() {
                     onClick={() => setStart(hour)}
                     aria-pressed={start === hour}
                     aria-label={`Start at ${pad(hour)}${booked ? ", during an existing booking" : ""}`}
-                    className="relative h-20 border-l border-line/70 first:border-l-0 hover:bg-accent/30"
+                    className="relative h-20 cursor-pointer border-l border-line/70 transition-colors first:border-l-0 hover:bg-accent/30"
                   >
                     {booked ? <span className="hatched absolute inset-0" aria-hidden /> : null}
                   </button>
@@ -80,11 +84,11 @@ export function DaySheet() {
               })}
             </div>
             <div
-              className={`pointer-events-none absolute inset-y-1.5 flex items-center justify-center rounded-sm border-2 text-sm font-semibold ${verdictStyle[verdict.kind]}`}
+              className={`pointer-events-none absolute inset-y-1.5 flex items-center justify-center rounded-md border-2 text-sm font-semibold shadow-sm transition-all duration-300 ${verdictStyle[verdict.kind]}`}
               style={{
                 left: `calc(${((start - OPEN) / span) * 100}% + 2px)`,
                 width: `calc(${((shownEnd - start) / span) * 100}% - 4px)`,
-                opacity: 0.92,
+                opacity: 0.94,
               }}
               aria-hidden
             >
@@ -108,7 +112,11 @@ export function DaySheet() {
               type="button"
               onClick={() => setLength(l)}
               aria-pressed={length === l}
-              className={`h-9 min-w-12 rounded border px-3 text-sm font-semibold ${length === l ? "border-ink bg-ink text-white" : "border-line bg-surface text-ink hover:bg-canvas"}`}
+              className={`h-9 min-w-12 cursor-pointer rounded-lg border px-3 text-sm font-semibold transition-colors ${
+                length === l
+                  ? "border-primary bg-primary text-primary-contrast shadow-sm"
+                  : "border-line bg-surface text-ink hover:bg-canvas"
+              }`}
             >
               {l} h
             </button>
@@ -122,8 +130,14 @@ export function DaySheet() {
 
       <p
         role="status"
-        className={`mt-4 border-l-4 py-1 pl-3 text-[0.95rem] ${verdict.kind === "free" ? "border-accent" : "border-danger"}`}
+        className={`mt-4 flex items-start gap-2 border-l-4 py-1 pl-3 text-[0.95rem] ${
+          verdict.kind === "free" ? "border-ok text-body" : "border-danger text-body"
+        }`}
       >
+        <Icon
+          name={verdict.kind === "free" ? "check-circle" : "alert-circle"}
+          className={`mt-1 h-4 w-4 shrink-0 ${verdict.kind === "free" ? "text-ok" : "text-danger"}`}
+        />
         {verdict.message}
       </p>
     </div>

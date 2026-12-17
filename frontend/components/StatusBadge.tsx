@@ -8,6 +8,14 @@ const tones: Record<Tone, string> = {
   danger: "bg-danger-soft text-danger border-danger/30",
 };
 
+const dotTones: Record<Tone, string> = {
+  neutral: "bg-muted",
+  accent: "bg-accent",
+  ok: "bg-ok",
+  caution: "bg-caution",
+  danger: "bg-danger",
+};
+
 const labels: Record<string, { label: string; tone: Tone }> = {
   DRAFT: { label: "Draft", tone: "neutral" },
   PENDING_APPROVAL: { label: "Awaiting approval", tone: "caution" },
@@ -36,7 +44,8 @@ const labels: Record<string, { label: string; tone: Tone }> = {
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const entry = labels[status] ?? { label: status, tone: "neutral" as Tone };
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[entry.tone]}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[entry.tone]}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${dotTones[entry.tone]}`} aria-hidden />
       {label ?? entry.label}
     </span>
   );

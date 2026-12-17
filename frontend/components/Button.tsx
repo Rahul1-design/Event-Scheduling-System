@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes } from "react";
+import { Icon } from "./Icon";
 
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 
@@ -10,18 +11,18 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 
 const variants: Record<Variant, string> = {
   primary:
-    "border border-transparent bg-[#244b7a] text-white hover:bg-[#193b65] disabled:bg-[#6b7c93] disabled:text-white",
+    "border border-transparent bg-primary text-primary-contrast shadow-sm hover:bg-primary-strong disabled:opacity-50",
   secondary:
-    "border border-[#dce5f0] bg-white text-[#244b7a] hover:border-[#a8c9ed] hover:bg-[#eaf1fa] disabled:text-[#718096]",
+    "border border-line bg-surface text-ink shadow-sm hover:border-accent hover:bg-accent-soft hover:text-accent-strong disabled:opacity-50",
   danger:
-    "border border-[#e2b6bd] bg-white text-[#b4233a] hover:bg-[#fbe9ec] disabled:text-[#718096]",
-  ghost: "border border-transparent text-[#3d6fb8] hover:bg-[#eaf1fa] disabled:text-[#718096]",
+    "border border-danger/30 bg-danger-soft text-danger hover:border-danger/50 hover:bg-danger/10 disabled:opacity-50",
+  ghost: "border border-transparent text-accent-strong hover:bg-accent-soft disabled:opacity-50",
 };
 
 const sizes = { md: "h-11 px-4 text-sm", sm: "h-9 px-3 text-sm" };
 
 export function buttonClasses(variant: Variant = "primary", size: "md" | "sm" = "md", extra = ""): string {
-  return `inline-flex items-center justify-center rounded-lg font-semibold transition-colors disabled:cursor-not-allowed ${variants[variant]} ${sizes[size]} ${extra}`;
+  return `inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold transition-all duration-200 active:scale-[0.98] disabled:cursor-not-allowed disabled:active:scale-100 ${variants[variant]} ${sizes[size]} ${extra}`;
 }
 
 export function Button({
@@ -36,7 +37,14 @@ export function Button({
 }: ButtonProps) {
   return (
     <button {...props} type={type} disabled={disabled || pending} className={buttonClasses(variant, size, className)}>
-      {pending ? "Please wait..." : children}
+      {pending ? (
+        <>
+          <Icon name="loader" className="h-4 w-4" />
+          Please wait...
+        </>
+      ) : (
+        children
+      )}
     </button>
   );
 }
