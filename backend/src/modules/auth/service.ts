@@ -5,11 +5,12 @@ import { toAuthUser, type AuthUser, type RoleName } from "../../lib/authUser";
 import { AppError } from "../../lib/errors";
 import { prisma } from "../../lib/prisma";
 import { createRefreshToken, hashToken, refreshExpiry } from "../../lib/tokens";
-import type { LoginInput, RegisterInput } from "./schemas";
+import type { LoginInput, RegisterInput, VerifyEmailInput } from "./schemas";
+import { issueVerificationCode, verifyEmail } from "./verification.service";
 
-const selfServiceRoles: RoleName[] = ["EVENT_ORGANIZER", "ATTENDEE"];
+const selfServiceRoles: RoleName[] = ["EVENT_ORGANIZER", "ATTENDEE", "VENUE_MANAGER"];
 
-type IssuedSession = {
+export type IssuedSession = {
   user: AuthUser;
   accessToken: string;
   refreshToken: string;
@@ -21,7 +22,7 @@ function signAccessToken(user: AuthUser): string {
   });
 }
 
-async function issueSession(user: AuthUser): Promise<IssuedSession> {
+export async function issueSession(user: AuthUser): Promise<IssuedSession> {
   const refreshToken = createRefreshToken();
   await prisma.refreshToken.create({
     data: {
@@ -37,7 +38,13 @@ async function issueSession(user: AuthUser): Promise<IssuedSession> {
   };
 }
 
-export async function register(input: RegisterInput): Promise<IssuedSession> {
+export type RegisterResult = {
+  email: string;
+  /** False when the email could not be sent. The user can ask for another code. */
+  emailSent: boolean;
+};
+
+export async function register(input: RegisterInput): Promise<RegisterResult> {
   if (!selfServiceRoles.includes(input.role)) {
     throw new AppError(403, "FORBIDDEN", "This role cannot be self-registered");
   }
@@ -58,6 +65,13 @@ export async function register(input: RegisterInput): Promise<IssuedSession> {
     },
   });
 
+  // No session yet: the account only works after the email is verified.
+  const emailSent = await issueVerificationCode(user);
+  return { email: user.email, emailSent };
+}
+
+export async function verifyEmailAndSignIn(input: VerifyEmailInput): Promise<IssuedSession> {
+  const user = await verifyEmail(input);
   return issueSession(toAuthUser(user));
 }
 
@@ -66,6 +80,12 @@ export async function login(input: LoginInput): Promise<IssuedSession> {
   const passwordMatches = user ? await bcrypt.compare(input.password, user.passwordHash) : false;
   if (!user || !user.isActive || !passwordMatches) {
     throw new AppError(401, "INVALID_CREDENTIALS", "Email or password is incorrect");
+  }
+  // Checked after the password, so only the real owner learns the account is unverified.
+  if (!user.emailVerifiedAt) {
+    throw new AppError(403, "EMAIL_NOT_VERIFIED", "Please verify your email before signing in", {
+      email: user.email,
+    });
   }
   return issueSession(toAuthUser(user));
 }

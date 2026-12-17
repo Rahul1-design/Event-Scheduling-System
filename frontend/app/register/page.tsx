@@ -4,7 +4,9 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import { ErrorState } from "@/components/ErrorState";
-import { PageHeader } from "@/components/PageHeader";
+import Link from "next/link";
+import { AuthShell } from "@/components/AuthShell";
+import { OAuthButtons } from "@/components/OAuthButtons";
 import { TextField } from "@/components/fields";
 import { ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -16,7 +18,7 @@ export default function RegisterPage() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [role, setRole] = useState<Extract<RoleName, "EVENT_ORGANIZER" | "ATTENDEE">>("ATTENDEE");
+  const [role, setRole] = useState<Extract<RoleName, "EVENT_ORGANIZER" | "ATTENDEE" | "VENUE_MANAGER">>("ATTENDEE");
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
 
@@ -25,8 +27,9 @@ export default function RegisterPage() {
     setPending(true);
     setError("");
     try {
-      await register({ name, email, password, role });
-      router.push("/dashboard");
+      const result = await register({ name, email, password, role });
+      const sent = result.emailSent ? "1" : "0";
+      router.push(`/verify-email?email=${encodeURIComponent(result.email)}&sent=${sent}`);
     } catch (caught) {
       setError(caught instanceof ApiError ? caught.message : "Registration failed");
     } finally {
@@ -35,12 +38,19 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <PageHeader
-        title="Create account"
-        description="Choose whether you will organize events or book seats. Venue manager accounts are created by the system administrator."
-      />
-      <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-4 shadow-sm sm:p-6">
+    <AuthShell
+      title="Create your account"
+      description="Choose whether you will manage a venue, organize events or book seats."
+      footer={
+        <p>
+          Already have an account?{" "}
+          <Link href="/login" className="font-semibold text-primary underline">
+            Sign in
+          </Link>
+        </p>
+      }
+    >
+      <form onSubmit={onSubmit} className="flex flex-col gap-4">
         {error ? <ErrorState message={error} /> : null}
         <TextField
           label="Name"
@@ -81,12 +91,14 @@ export default function RegisterPage() {
           >
             <option value="ATTENDEE">Attendee</option>
             <option value="EVENT_ORGANIZER">Event organizer</option>
+            <option value="VENUE_MANAGER">Venue manager</option>
           </select>
         </label>
         <Button type="submit" pending={pending}>
           Create account
         </Button>
       </form>
-    </div>
+      <OAuthButtons mode="signup" role={role} />
+    </AuthShell>
   );
 }

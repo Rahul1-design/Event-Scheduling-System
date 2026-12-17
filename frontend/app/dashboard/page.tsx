@@ -56,12 +56,6 @@ function DashboardView({ data }: { data: DashboardData }) {
           <Stat label="Venues" value={data.stats.venues} />
           <Stat label="Upcoming events" value={data.stats.upcomingEvents} />
         </div>
-        <Card>
-          <SectionTitle action={<LinkButton href="/users" variant="secondary" size="sm">Manage users</LinkButton>}>Account administration</SectionTitle>
-          <p className="text-sm text-muted">
-            Account changes are limited to activation and deactivation, and every action is written to the audit log. Events, venues and bookings are managed by their owners.
-          </p>
-        </Card>
       </div>
     );
   }

@@ -63,7 +63,7 @@ Seeded demo accounts (password is the value of `SEED_PASSWORD`):
 | Event organizer | `organizer@events.local` |
 | Attendee | `attendee@events.local` |
 
-The seed also creates three venues with availability for the next 7 days. Organizers and attendees can also register through the app; administrators and venue managers are not self-registered.
+The seed also creates three venues with availability for the next 7 days. Organizers, attendees and venue managers can also register through the app; administrators are not self-registered.
 
 ## Frontend
 

@@ -15,23 +15,53 @@ enum Role {
 }
 
 model User {
-  id               String         @id @default(uuid()) @db.Uuid
-  name             String
-  email            String         @unique
-  passwordHash     String
-  role             Role
-  phone            String?
-  isActive         Boolean        @default(true)
-  createdAt        DateTime       @default(now())
-  updatedAt        DateTime       @updatedAt
-  refreshTokens    RefreshToken[]
-  venues           Venue[]
-  events           Event[]        @relation("EventOrganizer")
-  finalizedEvents  Event[]        @relation("EventFinalizer")
-  bookings         Booking[]
+  id              String         @id @default(uuid()) @db.Uuid
+  name            String
+  email           String         @unique
+  passwordHash    String
+  emailVerifiedAt DateTime?
+  role            Role
+  phone           String?
+  isActive        Boolean        @default(true)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  refreshTokens   RefreshToken[]
+  emailVerification EmailVerification?
+  oauthAccounts   OAuthAccount[]
+  venues          Venue[]
+  events          Event[]        @relation("EventOrganizer")
+  finalizedEvents Event[]        @relation("EventFinalizer")
+  bookings        Booking[]
   paymentsReceived Payment[]      @relation("PaymentPayee")
   refundsInitiated Refund[]       @relation("RefundInitiator")
-  auditLogs        AuditLog[]
+  auditLogs       AuditLog[]
+}
+
+enum OAuthProvider {
+  GOOGLE
+}
+
+model OAuthAccount {
+  id                String        @id @default(uuid()) @db.Uuid
+  userId            String        @db.Uuid
+  user              User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  provider          OAuthProvider
+  providerAccountId String
+  createdAt         DateTime      @default(now())
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model EmailVerification {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @unique @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int      @default(0)
+  lastSentAt DateTime
+  createdAt  DateTime @default(now())
 }
 
 model RefreshToken {

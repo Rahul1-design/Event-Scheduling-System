@@ -22,18 +22,12 @@
   --color-caution: #3d6fb8;
   --color-caution-soft: #e6eef9;
   --font-sans: var(--font-source-sans), system-ui, sans-serif;
-  --font-display:
-    var(--font-archivo-narrow), "Arial Narrow", system-ui, sans-serif;
+  --font-display: var(--font-archivo-narrow), "Arial Narrow", system-ui, sans-serif;
 }
 
 body {
   background-color: var(--color-canvas);
-  background-image: linear-gradient(
-    180deg,
-    #eaf1fb 0%,
-    #f4f7fc 34%,
-    #fbfcfe 100%
-  );
+  background-image: linear-gradient(180deg, #eaf1fb 0%, #f4f7fc 34%, #fbfcfe 100%);
   background-attachment: fixed;
   color: var(--color-body);
   font-family: var(--font-sans);

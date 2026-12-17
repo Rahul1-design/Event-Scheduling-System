@@ -8,7 +8,6 @@ import type { RoleName } from "@/lib/types";
 const navByRole: Record<RoleName, Array<{ href: string; label: string }>> = {
   ADMIN: [
     { href: "/dashboard", label: "Dashboard" },
-    { href: "/users", label: "Users" },
     { href: "/events", label: "Events" },
     { href: "/venues", label: "Venues" },
   ],
@@ -17,7 +16,6 @@ const navByRole: Record<RoleName, Array<{ href: string; label: string }>> = {
     { href: "/venues", label: "Venues" },
     { href: "/events", label: "Events" },
     { href: "/verify", label: "Verify tickets" },
-    { href: "/users", label: "Users" },
   ],
   EVENT_ORGANIZER: [
     { href: "/dashboard", label: "Dashboard" },

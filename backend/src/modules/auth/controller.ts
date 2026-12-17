@@ -1,32 +1,23 @@
-import type { CookieOptions, Request, Response } from "express";
-import { env } from "../../config/env";
+import type { Request, Response } from "express";
 import { asyncHandler } from "../../middleware/asyncHandler";
+import { clearRefreshCookie, refreshCookieName, setRefreshCookie } from "./cookies";
 import * as authService from "./service";
-
-const refreshCookie = "refreshToken";
-
-function cookieOptions(): CookieOptions {
-  return {
-    httpOnly: true,
-    secure: env.NODE_ENV === "production",
-    sameSite: "lax",
-    path: "/api/v1/auth",
-    maxAge: env.JWT_REFRESH_EXPIRES_DAYS * 24 * 60 * 60 * 1000,
-  };
-}
-
-function setRefreshCookie(res: Response, token: string): void {
-  res.cookie(refreshCookie, token, cookieOptions());
-}
-
-function clearRefreshCookie(res: Response): void {
-  res.clearCookie(refreshCookie, cookieOptions());
-}
+import { resendVerification as resendVerificationCode } from "./verification.service";
 
 export const register = asyncHandler(async (req: Request, res: Response) => {
-  const session = await authService.register(req.body);
+  const result = await authService.register(req.body);
+  res.status(201).json({ status: "VERIFICATION_REQUIRED", ...result });
+});
+
+export const verifyEmail = asyncHandler(async (req: Request, res: Response) => {
+  const session = await authService.verifyEmailAndSignIn(req.body);
   setRefreshCookie(res, session.refreshToken);
-  res.status(201).json({ user: session.user, accessToken: session.accessToken });
+  res.status(200).json({ user: session.user, accessToken: session.accessToken });
+});
+
+export const resendVerification = asyncHandler(async (req: Request, res: Response) => {
+  await resendVerificationCode(req.body.email);
+  res.status(202).json({ message: "If this account needs verification, a new code has been sent." });
 });
 
 export const login = asyncHandler(async (req: Request, res: Response) => {
@@ -36,13 +27,13 @@ export const login = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const refresh = asyncHandler(async (req: Request, res: Response) => {
-  const session = await authService.refresh(req.cookies?.[refreshCookie]);
+  const session = await authService.refresh(req.cookies?.[refreshCookieName]);
   setRefreshCookie(res, session.refreshToken);
   res.status(200).json({ user: session.user, accessToken: session.accessToken });
 });
 
 export const logout = asyncHandler(async (req: Request, res: Response) => {
-  await authService.logout(req.cookies?.[refreshCookie]);
+  await authService.logout(req.cookies?.[refreshCookieName]);
   clearRefreshCookie(res);
   res.status(204).send();
 });

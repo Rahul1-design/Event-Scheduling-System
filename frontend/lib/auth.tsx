@@ -11,13 +11,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import { api, ApiError, type ApiOptions } from "./api";
-import type { AuthSession, AuthUser, RoleName } from "./types";
+import type { AuthSession, AuthUser, RegisterResult, RoleName } from "./types";
 
 type RegisterInput = {
   name: string;
   email: string;
   password: string;
-  role: Extract<RoleName, "EVENT_ORGANIZER" | "ATTENDEE">;
+  role: Extract<RoleName, "EVENT_ORGANIZER" | "ATTENDEE" | "VENUE_MANAGER">;
   phone?: string;
 };
 
@@ -26,7 +26,11 @@ type AuthContextValue = {
   accessToken: string | null;
   ready: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (input: RegisterInput) => Promise<void>;
+  /** Creates the account. The user is not signed in until the email is verified. */
+  register: (input: RegisterInput) => Promise<RegisterResult>;
+  /** Checks the emailed code. On success the user is signed in. */
+  verifyEmail: (email: string, code: string) => Promise<void>;
+  resendVerification: (email: string) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (user: AuthUser) => void;
   /** Authenticated request. Refreshes the session once if the access token expired. */
@@ -120,12 +124,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         );
       },
       async register(input) {
+        return api<RegisterResult>("/auth/register", { method: "POST", body: input });
+      },
+      async verifyEmail(email, code) {
         applySession(
-          await api<AuthSession>("/auth/register", {
+          await api<AuthSession>("/auth/verify-email", {
             method: "POST",
-            body: input,
+            body: { email, code },
           }),
         );
+      },
+      async resendVerification(email) {
+        await api<void>("/auth/resend-verification", { method: "POST", body: { email } });
       },
       async logout() {
         try {

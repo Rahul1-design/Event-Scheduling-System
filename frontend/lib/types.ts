@@ -14,6 +14,13 @@ export type AuthSession = {
   accessToken: string;
 };
 
+export type RegisterResult = {
+  status: "VERIFICATION_REQUIRED";
+  email: string;
+  /** False when the email could not be sent. The user can ask for another code. */
+  emailSent: boolean;
+};
+
 export type Availability = { id: string; startsAt: string; endsAt: string };
 export type BusyBlock = { startsAt: string; endsAt: string };
 
