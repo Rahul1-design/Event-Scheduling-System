@@ -4,7 +4,15 @@ import { authenticate } from "../../middleware/authenticate";
 import { requirePermission } from "../../middleware/requirePermission";
 import { validateBody, validateParams } from "../../middleware/validate";
 import * as controller from "./controller";
-import { availabilityParams, availabilitySchema, createVenueSchema, updateVenueSchema } from "./schemas";
+import {
+  availabilityParams,
+  availabilitySchema,
+  createVenueSchema,
+  updateVenueSchema,
+  venueClosureSchema,
+  venueExceptionParams,
+  venueSpecialHoursSchema,
+} from "./schemas";
 
 export const venueRouter = Router();
 
@@ -37,4 +45,31 @@ venueRouter.delete(
   requirePermission("venue:availability"),
   validateParams(availabilityParams),
   controller.removeAvailability,
+);
+
+venueRouter.post(
+  "/:id/special-hours",
+  requirePermission("venue:availability"),
+  validateParams(idParams),
+  validateBody(venueSpecialHoursSchema),
+  controller.addSpecialHours,
+);
+venueRouter.delete(
+  "/:id/special-hours/:exceptionId",
+  requirePermission("venue:availability"),
+  validateParams(venueExceptionParams),
+  controller.removeSpecialHours,
+);
+venueRouter.post(
+  "/:id/closures",
+  requirePermission("venue:availability"),
+  validateParams(idParams),
+  validateBody(venueClosureSchema),
+  controller.addClosure,
+);
+venueRouter.delete(
+  "/:id/closures/:exceptionId",
+  requirePermission("venue:availability"),
+  validateParams(venueExceptionParams),
+  controller.removeClosure,
 );

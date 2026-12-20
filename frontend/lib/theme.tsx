@@ -34,8 +34,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const next = preferredTheme();
-    setThemeState(next);
     applyTheme(next, false);
+    const syncTimer = window.setTimeout(() => setThemeState(next), 0);
 
     const media = window.matchMedia("(prefers-color-scheme: dark)");
     const onSystemChange = (event: MediaQueryListEvent) => {
@@ -54,6 +54,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     media.addEventListener("change", onSystemChange);
     window.addEventListener("storage", onStorage);
     return () => {
+      window.clearTimeout(syncTimer);
       media.removeEventListener("change", onSystemChange);
       window.removeEventListener("storage", onStorage);
     };

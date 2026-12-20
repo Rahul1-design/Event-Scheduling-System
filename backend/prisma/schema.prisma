@@ -76,6 +76,12 @@ model RefreshToken {
   @@index([userId])
 }
 
+enum ScheduleMode {
+  SINGLE
+  MULTI_DAY
+  DAILY
+}
+
 enum EventStatus {
   DRAFT
   PENDING_APPROVAL
@@ -138,9 +144,12 @@ model Venue {
   capacity     Int
   description  String?
   isActive     Boolean             @default(true)
-  createdAt    DateTime            @default(now())
-  updatedAt    DateTime            @updatedAt
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
   availability VenueAvailability[]
+  specialHours VenueSpecialHours[]
+  closures     VenueClosure[]
+  schedules    EventSchedule[]
   events       Event[]
 
   @@index([managerId])
@@ -152,6 +161,34 @@ model VenueAvailability {
   venue     Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
   startsAt  DateTime
   endsAt    DateTime
+  createdAt DateTime @default(now())
+
+  @@index([venueId, startsAt])
+}
+
+/// Date-specific opening windows that add to the venue's regular published
+/// availability (for example a festival or late-night opening).
+model VenueSpecialHours {
+  id        String   @id @default(uuid()) @db.Uuid
+  venueId   String   @db.Uuid
+  venue     Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  startsAt  DateTime
+  endsAt    DateTime
+  note      String?
+  createdAt DateTime @default(now())
+
+  @@index([venueId, startsAt])
+}
+
+/// A period when the whole venue is closed. Closures override both regular
+/// availability and special opening hours.
+model VenueClosure {
+  id        String   @id @default(uuid()) @db.Uuid
+  venueId   String   @db.Uuid
+  venue     Venue    @relation(fields: [venueId], references: [id], onDelete: Cascade)
+  startsAt  DateTime
+  endsAt    DateTime
+  reason    String?
   createdAt DateTime @default(now())
 
   @@index([venueId, startsAt])
@@ -169,6 +206,7 @@ model Event {
   vipTicketPrice    Decimal?    @db.Decimal(10, 2)
   windowStart       DateTime?
   windowEnd         DateTime?
+  scheduleMode      ScheduleMode @default(SINGLE)
   venueId           String?     @db.Uuid
   venue             Venue?      @relation(fields: [venueId], references: [id], onDelete: Restrict)
   startsAt          DateTime?
@@ -182,12 +220,32 @@ model Event {
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
   bookings          Booking[]
+  schedules         EventSchedule[]
   tickets           Ticket[]
 
   @@index([organizerId])
   @@index([venueId, startsAt])
   @@index([status])
   @@index([finalizedById])
+}
+
+/// One occupied interval of an event. Continuous multi-day events have a
+/// single row covering the whole span; daily recurring events have one row per
+/// selected day. The event's startsAt/endsAt are only the overall bounds used
+/// for display, lifecycle and compatibility with single-day flows.
+model EventSchedule {
+  id        String   @id @default(uuid()) @db.Uuid
+  eventId   String   @db.Uuid
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  venueId   String?  @db.Uuid
+  venue     Venue?   @relation(fields: [venueId], references: [id], onDelete: Restrict)
+  startsAt  DateTime
+  endsAt    DateTime
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@index([eventId, startsAt])
+  @@index([venueId, startsAt, endsAt])
 }
 
 model Booking {

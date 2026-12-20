@@ -18,16 +18,10 @@ type Result = {
 export function useEventBookings(events: EventItem[]): Result {
   const { request } = useAuth();
   const [bookings, setBookings] = useState<EventBooking[] | null>(null);
-  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     let active = true;
-    if (events.length === 0) {
-      setBookings([]);
-      setLoading(false);
-      return;
-    }
-    setLoading(true);
+    if (events.length === 0) return;
     Promise.all(
       events.map((event) =>
         request<{ bookings: StaffBooking[] }>(`/events/${event.id}/bookings`)
@@ -38,13 +32,11 @@ export function useEventBookings(events: EventItem[]): Result {
       .then((groups) => {
         if (active) {
           setBookings(groups.flat());
-          setLoading(false);
         }
       })
       .catch(() => {
         if (active) {
           setBookings([]);
-          setLoading(false);
         }
       });
     return () => {
@@ -52,5 +44,8 @@ export function useEventBookings(events: EventItem[]): Result {
     };
   }, [events, request]);
 
-  return { bookings, loading };
+  return {
+    bookings: events.length === 0 ? [] : bookings,
+    loading: events.length > 0 && bookings === null,
+  };
 }

@@ -6,7 +6,9 @@ import * as bookingService from "./service";
 const idOf = (req: Request): string => String(req.params.id);
 
 export const create = asyncHandler(async (req: Request, res: Response) => {
-  res.status(201).json({ booking: await bookingService.createBooking(currentUser(req), req.body) });
+  res.status(201).json({
+    booking: await bookingService.createBooking(currentUser(req), req.body),
+  });
 });
 
 export const list = asyncHandler(async (req: Request, res: Response) => {
@@ -14,17 +16,29 @@ export const list = asyncHandler(async (req: Request, res: Response) => {
 });
 
 export const get = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ booking: await bookingService.getBooking(currentUser(req), idOf(req)) });
+  res.json({
+    booking: await bookingService.getBooking(currentUser(req), idOf(req)),
+  });
 });
 
 export const pay = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ booking: await bookingService.payBooking(currentUser(req), idOf(req), req.body) });
+  res.json({
+    booking: await bookingService.payBooking(
+      currentUser(req),
+      idOf(req),
+      req.body,
+    ),
+  });
 });
 
 export const cancel = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ booking: await bookingService.cancelBooking(currentUser(req), idOf(req)) });
+  res.json({
+    booking: await bookingService.cancelBooking(currentUser(req), idOf(req)),
+  });
 });
 
 export const refund = asyncHandler(async (req: Request, res: Response) => {
-  res.json({ booking: await bookingService.refundBooking(currentUser(req), idOf(req)) });
+  res.json({
+    booking: await bookingService.refundBooking(currentUser(req), idOf(req)),
+  });
 });

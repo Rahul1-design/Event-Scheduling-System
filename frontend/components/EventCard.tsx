@@ -9,6 +9,12 @@ export function EventCard({ event }: { event: EventItem }) {
   const hasSeats = event.seatsAvailable !== null && capacity > 0;
   const taken = hasSeats ? Math.max(0, capacity - (event.seatsAvailable ?? 0)) : 0;
   const pct = hasSeats ? Math.min(100, Math.round((taken / capacity) * 100)) : 0;
+  const schedules = (event.schedules ?? [])
+    .slice()
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  const start = event.startsAt ?? schedules[0]?.startsAt ?? null;
+  const end = event.endsAt ?? schedules[schedules.length - 1]?.endsAt ?? null;
+  const sessionNote = event.scheduleMode === "DAILY" && schedules.length > 1 ? ` · ${schedules.length} sessions` : "";
 
   return (
     <Link
@@ -29,7 +35,7 @@ export function EventCard({ event }: { event: EventItem }) {
       <div className="mt-3 flex flex-col gap-1.5 text-sm text-muted">
         <span className="flex items-start gap-2">
           <Icon name="clock" className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong/80" />
-          {formatRange(event.startsAt, event.endsAt)}
+          {start && end ? `${formatRange(start, end)}${sessionNote}` : "Not scheduled yet"}
         </span>
         <span className="flex items-start gap-2">
           <Icon name="map-pin" className="mt-0.5 h-4 w-4 shrink-0 text-accent-strong/80" />

@@ -9,7 +9,7 @@ export default function FallingLeaves() {
       shapes={["ginkgo"]}
       speed={[1, 2]}
       wind={[-1, 1]}
-      respectReducedMotion
+      respectReducedMotion={false}
       zIndex={1}
     />
   );

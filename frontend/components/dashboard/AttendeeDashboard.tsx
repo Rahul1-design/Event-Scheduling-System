@@ -51,6 +51,7 @@ export function AttendeeDashboard({ data }: { data: AttendeeData }) {
     }))
     .filter((entry) => entry.value > 0);
 
+  // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
   const upcomingBookings = bookings
     .filter((booking) => booking.status !== "CANCELLED" && booking.event.startsAt && new Date(booking.event.startsAt).getTime() > now)

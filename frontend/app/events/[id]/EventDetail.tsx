@@ -12,8 +12,9 @@ import { Protected } from "@/components/Protected";
 import { Query } from "@/components/Query";
 import { StatusBadge } from "@/components/StatusBadge";
 import { useAuth } from "@/lib/auth";
-import { formatDuration, formatMoney, formatRange } from "@/lib/format";
+import { formatDuration, formatMoney, formatRange, formatScheduleEntry } from "@/lib/format";
 import { can } from "@/lib/permissions";
+import { SCHEDULE_MODE_LABELS } from "@/lib/schedule";
 import { useToast } from "@/lib/toast";
 import type { EventItem } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
@@ -59,6 +60,11 @@ function EventContent({ id }: { id: string }) {
         const canCancel = can(user, "event:cancel") && !finished;
         const canFinalize = can(user, "event:finalize") && event.canFinalize;
         const reload = query.reload;
+        const orderedSchedules = (event.schedules ?? [])
+          .slice()
+          .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+        const scheduleStart = event.startsAt ?? orderedSchedules[0]?.startsAt ?? null;
+        const scheduleEnd = event.endsAt ?? orderedSchedules[orderedSchedules.length - 1]?.endsAt ?? null;
 
         return (
           <div className="flex flex-col gap-6">
@@ -98,8 +104,8 @@ function EventContent({ id }: { id: string }) {
             <Card>
               <div className="mb-4"><StatusBadge status={event.phase} /></div>
               <dl className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <Fact label="When">{formatRange(event.startsAt, event.endsAt)}</Fact>
-                <Fact label="Where">{event.venue ? `${event.venue.name}, ${event.venue.city}` : "Not scheduled yet"}</Fact>
+                <Fact label="When">{formatRange(scheduleStart, scheduleEnd)}</Fact>
+                <Fact label="Where">{event.venue ? `${event.venue.name}, ${event.venue.city}` : orderedSchedules.length > 0 ? "Venue not chosen yet" : "Not scheduled yet"}</Fact>
                 <Fact label="Duration">{formatDuration(event.durationMinutes)}</Fact>
                 <Fact label="Seats">{event.seatsAvailable !== null ? `${event.seatsAvailable} of ${event.venue?.capacity ?? 0} available` : `${event.expectedAttendees} expected`}</Fact>
                 <Fact label="Tickets">
@@ -110,11 +116,41 @@ function EventContent({ id }: { id: string }) {
               </dl>
             </Card>
 
+            {orderedSchedules.length > 0 ? (
+              <Card>
+                <SectionTitle
+                  action={
+                    <span className="rounded-full border border-line bg-canvas px-2.5 py-1 text-xs font-medium text-muted">
+                      {SCHEDULE_MODE_LABELS[event.scheduleMode ?? "SINGLE"]}
+                    </span>
+                  }
+                >
+                  {orderedSchedules.length === 1 ? "Schedule" : `Schedule (${orderedSchedules.length} sessions)`}
+                </SectionTitle>
+                {!event.venue ? (
+                  <p className="mb-3 text-xs leading-5 text-muted">
+                    These are the proposed sessions. They will occupy the venue only after you choose a venue and the manager approves them.
+                  </p>
+                ) : null}
+                <ol className="max-h-72 divide-y divide-line overflow-y-auto rounded-xl border border-line bg-canvas/40">
+                  {orderedSchedules.map((entry, index) => (
+                    <li key={entry.id ?? `${entry.startsAt}-${index}`} className="flex items-center gap-3 px-3.5 py-2.5 text-sm">
+                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface text-[0.65rem] font-semibold text-muted">
+                        {index + 1}
+                      </span>
+                      <span className="text-ink">{formatScheduleEntry(entry.startsAt, entry.endsAt)}</span>
+                    </li>
+                  ))}
+                </ol>
+              </Card>
+            ) : null}
+
             {editable && editing ? (
               <Card>
                 <SectionTitle>Edit event</SectionTitle>
                 <EventForm
                   initial={event}
+                  allowVenue={false}
                   submitLabel="Save changes"
                   onCancel={() => setEditing(false)}
                   onSubmit={async (values) => {

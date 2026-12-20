@@ -44,7 +44,32 @@ export const availabilitySchema = z
 
 export const availabilityParams = z.object({ id: z.uuid(), availabilityId: z.uuid() });
 
+const exceptionRange = {
+  isRangeValid: (value: { startsAt: unknown; endsAt: unknown }) =>
+    !isDate(value.startsAt) || !isDate(value.endsAt) || value.endsAt > value.startsAt,
+};
+
+export const venueSpecialHoursSchema = z
+  .object({
+    startsAt: isoDateTime,
+    endsAt: isoDateTime,
+    note: z.string().trim().max(200).optional(),
+  })
+  .refine(exceptionRange.isRangeValid, { message: "endsAt must be after startsAt", path: ["endsAt"] });
+
+export const venueClosureSchema = z
+  .object({
+    startsAt: isoDateTime,
+    endsAt: isoDateTime,
+    reason: z.string().trim().max(200).optional(),
+  })
+  .refine(exceptionRange.isRangeValid, { message: "endsAt must be after startsAt", path: ["endsAt"] });
+
+export const venueExceptionParams = z.object({ id: z.uuid(), exceptionId: z.uuid() });
+
 export type CreateVenueInput = z.infer<typeof createVenueSchema>;
 export type UpdateVenueInput = z.infer<typeof updateVenueSchema>;
 export type ListVenuesQuery = z.infer<typeof listVenuesQuery>;
 export type AvailabilityInput = z.infer<typeof availabilitySchema>;
+export type VenueSpecialHoursInput = z.infer<typeof venueSpecialHoursSchema>;
+export type VenueClosureInput = z.infer<typeof venueClosureSchema>;

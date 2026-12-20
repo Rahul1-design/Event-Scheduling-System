@@ -8,6 +8,7 @@ import { assertCan, can } from "../../policy/policy";
 export const eventInclude = {
   venue: { select: { id: true, name: true, city: true, capacity: true, managerId: true } },
   organizer: { select: { id: true, name: true } },
+  schedules: { orderBy: { startsAt: "asc" as const } },
 } as const;
 
 async function loadEvent(id: string) {

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
 import { Archivo_Narrow, Source_Sans_3 } from "next/font/google";
+import { AmbientEffects } from "@/components/AmbientEffects";
 import { SiteHeader } from "@/components/SiteHeader";
+import { SmoothScroll } from "@/components/SmoothScroll";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 import { ToastProvider } from "@/lib/toast";
@@ -35,6 +37,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full">
+        <SmoothScroll />
+        <AmbientEffects />
         <ThemeProvider>
           <AuthProvider>
             <ToastProvider>

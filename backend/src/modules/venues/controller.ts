@@ -46,3 +46,23 @@ export const removeAvailability = asyncHandler(async (req: Request, res: Respons
 export const schedule = asyncHandler(async (req: Request, res: Response) => {
   res.json(await venueService.getVenueSchedule(currentUser(req), idOf(req)));
 });
+
+export const addSpecialHours = asyncHandler(async (req: Request, res: Response) => {
+  const specialHours = await venueService.addSpecialHours(currentUser(req), idOf(req), req.body);
+  res.status(201).json({ specialHours });
+});
+
+export const removeSpecialHours = asyncHandler(async (req: Request, res: Response) => {
+  await venueService.removeSpecialHours(currentUser(req), idOf(req), String(req.params.exceptionId));
+  res.status(204).send();
+});
+
+export const addClosure = asyncHandler(async (req: Request, res: Response) => {
+  const closure = await venueService.addClosure(currentUser(req), idOf(req), req.body);
+  res.status(201).json({ closure });
+});
+
+export const removeClosure = asyncHandler(async (req: Request, res: Response) => {
+  await venueService.removeClosure(currentUser(req), idOf(req), String(req.params.exceptionId));
+  res.status(204).send();
+});

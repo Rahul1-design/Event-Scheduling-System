@@ -32,6 +32,8 @@ export type IconName =
   | "info"
   | "log-out"
   | "copy"
+  | "snowflake"
+  | "leaf"
   | "layout-dashboard"
   | "wallet"
   | "shield"
@@ -156,6 +158,18 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <rect x="9" y="9" width="11" height="11" rx="2" />
       <path d="M5 15V6a2 2 0 0 1 2-2h9" />
+    </>
+  ),
+  snowflake: (
+    <>
+      <path d="M12 2v20M3.8 7l16.4 10M20.2 7 3.8 17" />
+      <path d="m9 4 3 2 3-2M9 20l3-2 3 2M5.3 9.6l3.6-.9-1.1-3.5M18.7 14.4l-3.6.9 1.1 3.5M18.7 9.6l-3.6-.9 1.1-3.5M5.3 14.4l3.6.9-1.1 3.5" />
+    </>
+  ),
+  leaf: (
+    <>
+      <path d="M20 4c-8 0-14 4-14 11 0 2.5 1.5 4 3.5 4C16 19 20 12 20 4Z" />
+      <path d="M4 21c3-5 7-8 12-11" />
     </>
   ),
   "layout-dashboard": (

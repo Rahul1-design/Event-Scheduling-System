@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { EffectsControls } from "@/components/EffectsControls";
 import { Icon, type IconName } from "@/components/Icon";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { useAuth } from "@/lib/auth";
@@ -68,8 +69,11 @@ export function SiteHeader() {
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setMobileOpen(false);
-    setMenuOpen(false);
+    const timer = window.setTimeout(() => {
+      setMobileOpen(false);
+      setMenuOpen(false);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [pathname]);
 
   useEffect(() => {
@@ -122,7 +126,7 @@ export function SiteHeader() {
           >
             <span className="mark transition-transform duration-300 group-hover:rotate-6" aria-hidden />
             <span>
-              Event<span className="text-frost"> Scheduling</span>
+              Event<span className="text-frost max-[430px]:hidden"> Scheduling</span>
             </span>
           </Link>
 
@@ -160,6 +164,7 @@ export function SiteHeader() {
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
+            <EffectsControls />
             {ready && user ? (
               <div className="relative hidden lg:block" ref={menuRef}>
                 <button
@@ -337,6 +342,10 @@ export function SiteHeader() {
               <div className="flex items-center justify-between gap-3">
                 <span className="text-sm text-muted">Appearance</span>
                 <ThemeToggle variant="surface" />
+              </div>
+              <div className="mt-3 flex items-center justify-between gap-3">
+                <span className="text-sm text-muted">Falling effects</span>
+                <EffectsControls variant="surface" />
               </div>
               {ready && user ? (
                 <button

@@ -199,6 +199,7 @@ export function OrganizerDashboard({ data }: { data: OrganizerData }) {
     title: event.title,
     startsAt: event.startsAt,
     endsAt: event.endsAt,
+    schedules: event.schedules,
     status: event.status,
     href: `/events/${event.id}`,
     meta: event.venue?.name,

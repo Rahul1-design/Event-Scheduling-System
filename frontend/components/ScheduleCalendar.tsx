@@ -9,6 +9,7 @@ export type CalendarEvent = {
   title: string;
   startsAt: string | null;
   endsAt?: string | null;
+  schedules?: Array<{ startsAt: string; endsAt?: string | null }>;
   status: string;
   href?: string;
   meta?: string;
@@ -50,8 +51,8 @@ const dotTone: Record<Tone, string> = {
 
 const monthLabel = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
 const fullDayLabel = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
-const timeLabel = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
-const shortTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" });
+const timeLabel = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const shortTime = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
@@ -67,7 +68,10 @@ type NormalizedEvent = CalendarEvent & { start: Date; end: Date | null };
 
 function eventRange(event: NormalizedEvent) {
   if (!event.end) return timeLabel.format(event.start);
-  return `${timeLabel.format(event.start)} – ${timeLabel.format(event.end)}`;
+  const isMidnight =
+    event.end.getHours() === 0 && event.end.getMinutes() === 0 && event.end.getSeconds() === 0 && event.end.getMilliseconds() === 0;
+  const endLabel = isMidnight ? "24:00" : timeLabel.format(event.end);
+  return `${timeLabel.format(event.start)} – ${endLabel}`;
 }
 
 export function ScheduleCalendar({
@@ -77,17 +81,43 @@ export function ScheduleCalendar({
   events: CalendarEvent[];
   className?: string;
 }) {
-  const normalized = useMemo<NormalizedEvent[]>(
-    () =>
-      events.flatMap((event) => {
-        if (!event.startsAt) return [];
-        const start = new Date(event.startsAt);
-        if (Number.isNaN(start.getTime())) return [];
-        const end = event.endsAt ? new Date(event.endsAt) : null;
-        return [{ ...event, start, end: end && !Number.isNaN(end.getTime()) ? end : null }];
-      }),
-    [events],
-  );
+  const normalized = useMemo<NormalizedEvent[]>(() => {
+    const result: NormalizedEvent[] = [];
+    for (const event of events) {
+      const stored = (event.schedules ?? []).filter((slot) => {
+        const start = new Date(slot.startsAt);
+        return !Number.isNaN(start.getTime());
+      });
+      const slots = stored.length > 0
+        ? stored
+        : event.startsAt
+          ? [{ startsAt: event.startsAt, endsAt: event.endsAt ?? null }]
+          : [];
+      for (const slot of slots) {
+        const start = new Date(slot.startsAt);
+        if (Number.isNaN(start.getTime())) continue;
+        const rawEnd = slot.endsAt ? new Date(slot.endsAt) : null;
+        const end = rawEnd && !Number.isNaN(rawEnd.getTime()) && rawEnd.getTime() > start.getTime() ? rawEnd : null;
+        if (!end) {
+          result.push({ ...event, id: `${event.id}#${result.length}`, start, end: null });
+          continue;
+        }
+        const cursor = new Date(start);
+        cursor.setHours(0, 0, 0, 0);
+        while (cursor.getTime() < end.getTime()) {
+          const next = new Date(cursor);
+          next.setDate(next.getDate() + 1);
+          const segmentStart = new Date(Math.max(start.getTime(), cursor.getTime()));
+          const segmentEnd = new Date(Math.min(end.getTime(), next.getTime()));
+          if (segmentEnd.getTime() > segmentStart.getTime()) {
+            result.push({ ...event, id: `${event.id}#${result.length}`, start: segmentStart, end: segmentEnd });
+          }
+          cursor.setTime(next.getTime());
+        }
+      }
+    }
+    return result;
+  }, [events]);
 
   const statuses = useMemo(() => {
     const counts = new Map<string, number>();
@@ -162,7 +192,7 @@ export function ScheduleCalendar({
           </span>
           <div>
             <p className="font-display text-xl font-bold tracking-tight text-ink">{monthLabel.format(cursor)}</p>
-            <p className="text-xs text-muted">{filtered.length} event{filtered.length === 1 ? "" : "s"} in view</p>
+            <p className="text-xs text-muted">{filtered.length} session{filtered.length === 1 ? "" : "s"} in view</p>
           </div>
         </div>
         <div className="flex items-center gap-1.5">

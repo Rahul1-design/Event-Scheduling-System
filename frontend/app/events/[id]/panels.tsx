@@ -12,37 +12,179 @@ import { Query } from "@/components/Query";
 import { StatusBadge } from "@/components/StatusBadge";
 import { VenueTimeline } from "@/components/VenueTimeline";
 import { useAuth } from "@/lib/auth";
-import { formatMoney, localInputToIso } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { can } from "@/lib/permissions";
-import type { Availability, BusyBlock, EventItem, StaffBooking, Venue } from "@/lib/types";
+import {
+  SCHEDULE_MODE_LABELS,
+  buildScheduleRows,
+  dateInputFromDate,
+  dateInputFromIso,
+  evaluateScheduleRows,
+  parseTimeInput,
+  rowsToSchedulePayload,
+  timeInputFromIso,
+  type CustomTimes,
+  type VenueValidationData,
+} from "@/lib/schedule";
+import type { EventItem, ScheduleMode, StaffBooking, Venue, VenueScheduleData } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 import { useQuery } from "@/lib/useQuery";
 
-/** Organizer: choose a venue and start time, or let the scheduler choose. */
+function clampTime(value: string, minutes: number): string {
+  const time = parseTimeInput(value) ?? { hour: 9, minute: 0 };
+  const total = Math.min(23 * 60 + 59, Math.max(0, time.hour * 60 + time.minute + minutes));
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+}
+
+type StoredScheduleInit = {
+  mode: ScheduleMode;
+  startDate: string;
+  endDate: string;
+  startTime: string;
+  endTime: string;
+  customEnabled: boolean;
+  customTimes: CustomTimes;
+};
+
+function storedSchedule(event: EventItem): StoredScheduleInit {
+  const schedules = (event.schedules.length > 0
+    ? event.schedules
+    : event.startsAt && event.endsAt
+      ? [{ startsAt: event.startsAt, endsAt: event.endsAt }]
+      : []
+  )
+    .slice()
+    .sort((a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime());
+  const mode = event.scheduleMode ?? (schedules.length > 1 ? "DAILY" : "SINGLE");
+  if (schedules.length === 0) {
+    const date = new Date();
+    date.setDate(date.getDate() + 1);
+    const startDate = dateInputFromDate(date);
+    return {
+      mode,
+      startDate,
+      endDate: startDate,
+      startTime: "09:00",
+      endTime: clampTime("09:00", event.durationMinutes),
+      customEnabled: false,
+      customTimes: {},
+    };
+  }
+  const first = schedules[0];
+  const last = schedules[schedules.length - 1];
+  const startDate = dateInputFromIso(first.startsAt);
+  const startTime = timeInputFromIso(first.startsAt);
+  const endTime = timeInputFromIso(first.endsAt);
+  if (mode === "DAILY") {
+    const customTimes: CustomTimes = {};
+    for (const entry of schedules) {
+      customTimes[dateInputFromIso(entry.startsAt)] = {
+        startTime: timeInputFromIso(entry.startsAt),
+        endTime: timeInputFromIso(entry.endsAt),
+      };
+    }
+    const customEnabled = schedules.some(
+      (entry) => timeInputFromIso(entry.startsAt) !== startTime || timeInputFromIso(entry.endsAt) !== endTime,
+    );
+    return {
+      mode,
+      startDate,
+      endDate: dateInputFromIso(last.startsAt),
+      startTime,
+      endTime,
+      customEnabled,
+      customTimes,
+    };
+  }
+  if (mode === "MULTI_DAY") {
+    return {
+      mode,
+      startDate,
+      endDate: dateInputFromIso(last.endsAt),
+      startTime,
+      endTime: timeInputFromIso(last.endsAt),
+      customEnabled: false,
+      customTimes: {},
+    };
+  }
+  return { mode, startDate, endDate: startDate, startTime, endTime, customEnabled: false, customTimes: {} };
+}
+
+/** Organizer: confirm the stored schedule and choose a venue, or auto-schedule a single-day event. */
 export function SchedulePanel({ event, onDone }: { event: EventItem; onDone: () => void }) {
   const { request } = useAuth();
+  const initial = storedSchedule(event);
   const [venueId, setVenueId] = useState("");
-  const [start, setStart] = useState("");
+  const [startDate, setStartDate] = useState(initial.startDate);
+  const [endDate, setEndDate] = useState(initial.endDate);
+  const [startTime, setStartTime] = useState(initial.startTime);
+  const [endTime, setEndTime] = useState(initial.endTime);
+  const [customEnabled, setCustomEnabled] = useState(initial.customEnabled);
+  const [customTimes, setCustomTimes] = useState<CustomTimes>(initial.customTimes);
+  const [nowMs] = useState(() => Date.now());
   const venues = useQuery<{ venues: Venue[] }>(`/venues?minCapacity=${event.expectedAttendees}`);
-  const schedule = useQuery<{ availability: Availability[]; busy: BusyBlock[] }>(venueId ? `/venues/${venueId}/schedule` : null);
+  const scheduleQuery = useQuery<VenueScheduleData>(venueId ? `/venues/${venueId}/schedule` : null);
   const manual = useAction();
   const auto = useAction();
 
-  let proposed: { startsAt: string; endsAt: string } | null = null;
-  if (start) {
-    const startMs = new Date(start).getTime();
-    if (!Number.isNaN(startMs)) {
-      proposed = { startsAt: new Date(startMs).toISOString(), endsAt: new Date(startMs + event.durationMinutes * 60_000).toISOString() };
-    }
+  const mode = initial.mode;
+  const venueList = (venues.data?.venues ?? []).filter(
+    (venue) => venue.isActive && venue.capacity >= event.expectedAttendees,
+  );
+  const selectedVenue = venueList.find((venue) => venue.id === venueId);
+
+  const { rows, rangeError } = buildScheduleRows({
+    mode,
+    startDate,
+    endDate,
+    startTime,
+    endTime,
+    customTimes: customEnabled ? customTimes : undefined,
+  });
+  const rangeDates = mode === "DAILY"
+    ? buildScheduleRows({ mode, startDate, endDate, startTime, endTime }).rows
+    : [];
+  const venueReady = Boolean(
+    venueId &&
+    selectedVenue &&
+    scheduleQuery.data &&
+    !scheduleQuery.loading &&
+    !scheduleQuery.refreshing &&
+    !venues.loading,
+  );
+  const venueUnavailable = Boolean(venueId && !venueReady);
+  const venueForValidation: VenueValidationData | null = venueReady && scheduleQuery.data
+    ? { ...scheduleQuery.data, isActive: selectedVenue?.isActive, capacity: selectedVenue?.capacity }
+    : null;
+  const issues = evaluateScheduleRows(rows, { nowMs, attendees: event.expectedAttendees, venue: venueForValidation });
+  const hasIssues =
+    Boolean(rangeError) ||
+    rows.length === 0 ||
+    rows.some((row) => (issues.get(row.key)?.length ?? 0) > 0);
+  const canSubmit = Boolean(venueId) && !hasIssues && !venueUnavailable;
+  const proposed = rows
+    .filter((row) => row.startsAt && row.endsAt)
+    .map((row) => ({ startsAt: row.startsAt!.toISOString(), endsAt: row.endsAt!.toISOString() }));
+
+  function updateDayTime(date: string, field: "startTime" | "endTime", value: string) {
+    setCustomTimes((current) => ({
+      ...current,
+      [date]: { ...(current[date] ?? { startTime, endTime }), [field]: value },
+    }));
   }
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!canSubmit) return;
     void manual
       .run(
-        () => request(`/events/${event.id}/schedule`, { method: "POST", body: { venueId, startsAt: localInputToIso(start) } }),
-        "Could not request this slot",
-        "Slot requested. The venue manager will review it.",
+        () =>
+          request(`/events/${event.id}/schedule`, {
+            method: "POST",
+            body: { venueId, schedules: rowsToSchedulePayload(rows) },
+          }),
+        "Could not request this schedule",
+        "Schedule requested. The venue manager will review it.",
       )
       .then((ok) => ok && onDone());
   }
@@ -51,52 +193,220 @@ export function SchedulePanel({ event, onDone }: { event: EventItem; onDone: () 
     <Card>
       <SectionTitle>Schedule this event</SectionTitle>
       <p className="mb-4 text-sm leading-6 text-muted">
-        Pick a venue and start time yourself, or let the scheduler find a slot. The venue manager approves the request afterwards.
+        This event is {SCHEDULE_MODE_LABELS[mode].toLowerCase()}. Adjust its times if needed, choose a venue, then send the
+        request for the venue manager to approve.
       </p>
-      <div className="mb-5 flex flex-col gap-3 rounded-xl border border-line bg-canvas/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-body">Let the system search all venues for a conflict-free slot.</p>
-        <Button
-          variant="secondary"
-          pending={auto.pending}
-          onClick={() =>
-            void auto
-              .run(
-                () => request("/events/auto-schedule", { method: "POST", body: { eventIds: [event.id], dryRun: false } }),
-                "No venue and time works for this event",
-                "Slot found and sent to the venue manager for approval.",
-              )
-              .then((ok) => ok && onDone())
-          }
-        >
-          Find a slot for me
-        </Button>
-      </div>
+      {mode === "SINGLE" ? (
+        <div className="mb-5 flex flex-col gap-3 rounded-xl border border-line bg-canvas/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-body">Let the system search all venues for a conflict-free slot.</p>
+          <Button
+            variant="secondary"
+            pending={auto.pending}
+            onClick={() =>
+              void auto
+                .run(
+                  () => request("/events/auto-schedule", { method: "POST", body: { eventIds: [event.id], dryRun: false } }),
+                  "No venue and time works for this event",
+                  "Slot found and sent to the venue manager for approval.",
+                )
+                .then((ok) => ok && onDone())
+            }
+          >
+            Find a slot for me
+          </Button>
+        </div>
+      ) : (
+        <p className="mb-5 rounded-xl border border-line bg-canvas/50 px-3.5 py-2.5 text-xs leading-5 text-muted">
+          Automatic venue search is available only for single-day events. Choose a venue and confirm the sessions below.
+        </p>
+      )}
       {auto.error ? <div className="mb-4"><ErrorState message={auto.error} /></div> : null}
+
       <form onSubmit={submit} className="flex flex-col gap-4">
+        <fieldset className="flex flex-col gap-4 rounded-xl border border-line bg-canvas/40 p-4">
+          <legend className="px-1 text-sm font-medium text-ink">Sessions</legend>
+          {mode === "SINGLE" ? (
+            <div className="grid gap-4 sm:grid-cols-3">
+              <TextField label="Date" name="startDate" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <TextField label="Start time" name="startTime" type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+              <TextField label="End time" name="endTime" type="time" required value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+            </div>
+          ) : null}
+          {mode === "MULTI_DAY" ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <TextField label="Start date" name="startDate" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+              <TextField label="Start time" name="startTime" type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+              <TextField label="End date" name="endDate" type="date" required min={startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+              <TextField label="End time" name="endTime" type="time" required value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+            </div>
+          ) : null}
+          {mode === "DAILY" ? (
+            <>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <TextField label="Start date" name="startDate" type="date" required value={startDate} onChange={(e) => setStartDate(e.target.value)} />
+                <TextField label="End date" name="endDate" type="date" required min={startDate} value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                <TextField label="Daily start time" name="startTime" type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} />
+                <TextField label="Daily end time" name="endTime" type="time" required value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+              </div>
+              <label className="flex w-fit cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-sm font-medium text-ink">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-[var(--app-primary)]"
+                  checked={customEnabled}
+                  onChange={(e) => {
+                    setCustomEnabled(e.target.checked);
+                    if (!e.target.checked) setCustomTimes({});
+                  }}
+                />
+                Customize times for each day
+              </label>
+              {customEnabled ? (
+                <div className="rounded-xl border border-line bg-surface p-3">
+                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-muted">Edit any day that differs from the daily default ({startTime} – {endTime}).</p>
+                    <Button type="button" variant="ghost" size="sm" onClick={() => setCustomTimes({})}>
+                      Reset all days
+                    </Button>
+                  </div>
+                  <ul className="max-h-60 divide-y divide-line overflow-y-auto">
+                    {rangeDates.map((row) => {
+                      const values = customTimes[row.date] ?? { startTime, endTime };
+                      return (
+                        <li key={row.key} className="grid gap-2 py-2 sm:grid-cols-[1fr_8rem_8rem] sm:items-end">
+                          <span className="text-sm font-medium text-ink">{row.date}</span>
+                          <TextField
+                            label="Start"
+                            name={`custom-start-${row.date}`}
+                            type="time"
+                            value={values.startTime}
+                            onChange={(e) => updateDayTime(row.date, "startTime", e.target.value)}
+                          />
+                          <TextField
+                            label="End"
+                            name={`custom-end-${row.date}`}
+                            type="time"
+                            value={values.endTime}
+                            onChange={(e) => updateDayTime(row.date, "endTime", e.target.value)}
+                          />
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              ) : null}
+            </>
+          ) : null}
+        </fieldset>
+
         <Query query={venues}>
-          {({ venues: list }) =>
-            list.length === 0 ? (
-              <EmptyState title="No venue is large enough" description={`No active venue holds ${event.expectedAttendees} people. Lower the expected attendance or ask a venue manager to add a larger venue.`} icon="building" />
-            ) : (
-              <div className="grid gap-4 sm:grid-cols-2">
-                <SelectField label="Venue" name="venue" required value={venueId} onChange={(e) => setVenueId(e.target.value)}>
+          {({ venues: list }) => {
+            const eligible = list.filter((venue) => venue.isActive && venue.capacity >= event.expectedAttendees);
+            if (eligible.length === 0) {
+              return (
+                <EmptyState
+                  title="No venue is large enough"
+                  description={`No active venue holds ${event.expectedAttendees} people. Lower the expected attendance or ask a venue manager to add a larger venue.`}
+                  icon="building"
+                />
+              );
+            }
+            return (
+              <>
+                <SelectField
+                  label="Venue"
+                  name="venue"
+                  required
+                  value={venueId}
+                  onChange={(e) => setVenueId(e.target.value)}
+                  hint="Every session is checked against opening hours, closures and existing bookings."
+                >
                   <option value="">Choose a venue</option>
-                  {list.map((venue) => (
+                  {eligible.map((venue) => (
                     <option key={venue.id} value={venue.id}>
                       {venue.name} ({venue.city}, {venue.capacity} seats)
                     </option>
                   ))}
                 </SelectField>
-                <TextField label="Start time" name="start" type="datetime-local" required value={start} onChange={(e) => setStart(e.target.value)} hint={`The event runs ${event.durationMinutes} minutes.`} />
-              </div>
-            )
-          }
+                {venueId && scheduleQuery.error ? <ErrorState message={scheduleQuery.error} /> : null}
+                {venueId && !scheduleQuery.error && venueUnavailable ? (
+                  <p className="flex items-center gap-2 text-xs text-muted">
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line border-t-accent" aria-hidden />
+                    Checking venue availability for every session...
+                  </p>
+                ) : null}
+                {scheduleQuery.data ? (
+                  <VenueTimeline
+                    availability={scheduleQuery.data.availability}
+                    specialHours={scheduleQuery.data.specialHours}
+                    closures={scheduleQuery.data.closures}
+                    busy={scheduleQuery.data.busy}
+                    proposed={proposed}
+                  />
+                ) : null}
+              </>
+            );
+          }}
         </Query>
-        {venueId ? <Query query={schedule}>{(data) => <VenueTimeline availability={data.availability} busy={data.busy} proposed={proposed} />}</Query> : null}
+
+        <div className="rounded-xl border border-line bg-canvas/40 p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold text-ink">Schedule check</h3>
+            {rows.length > 0 ? (
+              <span className="text-xs text-muted">
+                {rows.length} {mode === "DAILY" ? "daily session" : "session"}{rows.length === 1 ? "" : "s"}
+              </span>
+            ) : null}
+          </div>
+          {rangeError ? (
+            <ErrorState message={rangeError} />
+          ) : (
+            <ul className="max-h-64 divide-y divide-line overflow-y-auto rounded-lg border border-line bg-surface">
+              {rows.map((row) => {
+                const rowIssues = issues.get(row.key) ?? row.issues;
+                const ok = rowIssues.length === 0 && !venueUnavailable;
+                return (
+                  <li key={row.key} className="px-3 py-2.5 text-sm">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <span className="text-ink">
+                        {row.startsAt && row.endsAt
+                          ? `${new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(row.startsAt)} · ${row.startTime} – ${row.endTime}`
+                          : `${row.date || "Date"} · ${row.startTime || "--:--"} – ${row.endTime || "--:--"}`}
+                      </span>
+                      {ok ? (
+                        <span className="shrink-0 rounded-full border border-ok/30 bg-ok-soft px-2 py-0.5 text-[0.68rem] font-semibold text-ok">
+                          {venueId && venueReady ? "Available" : "Needs venue"}
+                        </span>
+                      ) : (
+                        <span className="shrink-0 rounded-full border border-danger/30 bg-danger-soft px-2 py-0.5 text-[0.68rem] font-semibold text-danger">
+                          Needs attention
+                        </span>
+                      )}
+                    </div>
+                    {rowIssues.length > 0 ? (
+                      <ul className="mt-1.5 flex flex-col gap-0.5 text-xs leading-5 text-danger">
+                        {rowIssues.map((issue) => <li key={issue}>{issue}</li>)}
+                      </ul>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+          {hasIssues || venueUnavailable ? (
+            <p className="mt-2 text-xs text-danger">
+              {venueUnavailable && !hasIssues
+                ? "Select a venue and wait for availability to finish loading."
+                : "Fix the highlighted issues before requesting this schedule."}
+            </p>
+          ) : venueId && venueReady ? (
+            <p className="mt-2 text-xs font-medium text-ok">Every session fits the venue&apos;s opening hours and has no booking conflicts.</p>
+          ) : null}
+        </div>
+
         {manual.error ? <ErrorState message={manual.error} /> : null}
         <div>
-          <Button type="submit" pending={manual.pending} disabled={!venueId || !start}>
-            Request this slot
+          <Button type="submit" pending={manual.pending} disabled={!canSubmit}>
+            Request this schedule
           </Button>
         </div>
       </form>

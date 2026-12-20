@@ -20,7 +20,7 @@ import { VenueTimeline } from "@/components/VenueTimeline";
 import { useAuth } from "@/lib/auth";
 import type { DashboardData } from "@/lib/dashboard";
 import { formatDateTime, formatMoney } from "@/lib/format";
-import type { Availability, BusyBlock, EventItem, Venue } from "@/lib/types";
+import type { EventItem, Venue, VenueScheduleData } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 import { useEventBookings } from "@/lib/useEventBookings";
 import { useQuery } from "@/lib/useQuery";
@@ -181,7 +181,7 @@ export function ManagerDashboard({ data, onChanged }: { data: ManagerData; onCha
   const { bookings, loading: bookingsLoading } = useEventBookings(events);
   const [selectedVenueId, setSelectedVenueId] = useState("");
   const activeVenueId = selectedVenueId || venues[0]?.id || "";
-  const scheduleQuery = useQuery<{ availability: Availability[]; busy: BusyBlock[] }>(
+  const scheduleQuery = useQuery<VenueScheduleData>(
     activeVenueId ? `/venues/${activeVenueId}/schedule` : null,
   );
 
@@ -221,6 +221,7 @@ export function ManagerDashboard({ data, onChanged }: { data: ManagerData; onCha
     title: event.title,
     startsAt: event.startsAt,
     endsAt: event.endsAt,
+    schedules: event.schedules,
     status: event.status,
     href: `/events/${event.id}`,
     meta: event.venue?.name,
@@ -310,7 +311,15 @@ export function ManagerDashboard({ data, onChanged }: { data: ManagerData; onCha
                 ))}
               </SelectField>
               <Query query={scheduleQuery}>
-                {(schedule) => <VenueTimeline availability={schedule.availability} busy={schedule.busy} maxDays={6} />}
+                {(schedule) => (
+                  <VenueTimeline
+                    availability={schedule.availability}
+                    specialHours={schedule.specialHours}
+                    closures={schedule.closures}
+                    busy={schedule.busy}
+                    maxDays={6}
+                  />
+                )}
               </Query>
             </div>
           )}

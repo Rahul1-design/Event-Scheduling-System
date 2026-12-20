@@ -23,6 +23,35 @@ export type RegisterResult = {
 
 export type Availability = { id: string; startsAt: string; endsAt: string };
 export type BusyBlock = { startsAt: string; endsAt: string };
+export type ScheduleMode = "SINGLE" | "MULTI_DAY" | "DAILY";
+
+export type VenueSpecialHours = {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  note?: string | null;
+};
+
+export type VenueClosure = {
+  id: string;
+  startsAt: string;
+  endsAt: string;
+  reason?: string | null;
+};
+
+export type VenueScheduleData = {
+  availability: Availability[];
+  busy: BusyBlock[];
+  specialHours?: VenueSpecialHours[];
+  closures?: VenueClosure[];
+};
+
+export type EventScheduleEntry = {
+  id?: string;
+  startsAt: string;
+  endsAt: string;
+  position?: number;
+};
 
 export type Venue = {
   id: string;
@@ -35,6 +64,8 @@ export type Venue = {
   isActive: boolean;
   manager?: { id: string; name: string };
   availability?: Availability[];
+  specialHours?: VenueSpecialHours[];
+  closures?: VenueClosure[];
 };
 
 export type EventStatus =
@@ -63,6 +94,7 @@ export type EventItem = {
   description: string | null;
   expectedAttendees: number;
   durationMinutes: number;
+  scheduleMode: ScheduleMode;
   ticketPrice: string;
   vipTicketPrice: string | null;
   windowStart: string | null;
@@ -79,6 +111,7 @@ export type EventItem = {
   canFinalize: boolean;
   venue: { id: string; name: string; city: string; capacity: number; managerId: string } | null;
   organizer: { id: string; name: string };
+  schedules: EventScheduleEntry[];
   seatsTaken: number;
   seatsAvailable: number | null;
 };

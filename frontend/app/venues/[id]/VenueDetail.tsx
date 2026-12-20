@@ -16,7 +16,7 @@ import { VenueTimeline } from "@/components/VenueTimeline";
 import { useAuth } from "@/lib/auth";
 import { formatRange, localInputToIso } from "@/lib/format";
 import { useToast } from "@/lib/toast";
-import type { Availability, BusyBlock, Venue } from "@/lib/types";
+import type { Availability, Venue, VenueClosure, VenueScheduleData, VenueSpecialHours } from "@/lib/types";
 import { useAction } from "@/lib/useAction";
 import { useQuery } from "@/lib/useQuery";
 
@@ -103,12 +103,209 @@ function AvailabilityManager({ venueId, windows, onChange }: { venueId: string; 
   );
 }
 
+function VenueExceptions({
+  venueId,
+  specialHours,
+  closures,
+  onChange,
+}: {
+  venueId: string;
+  specialHours: VenueSpecialHours[];
+  closures: VenueClosure[];
+  onChange: () => void;
+}) {
+  const { request } = useAuth();
+  const [specialStart, setSpecialStart] = useState("");
+  const [specialEnd, setSpecialEnd] = useState("");
+  const [specialNote, setSpecialNote] = useState("");
+  const [closureStart, setClosureStart] = useState("");
+  const [closureEnd, setClosureEnd] = useState("");
+  const [closureReason, setClosureReason] = useState("");
+  const [removing, setRemoving] = useState<{ kind: "special" | "closure"; id: string; label: string } | null>(null);
+  const addSpecial = useAction();
+  const addClosure = useAction();
+  const remove = useAction();
+
+  async function submitSpecial(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const ok = await addSpecial.run(
+      () =>
+        request(`/venues/${venueId}/special-hours`, {
+          method: "POST",
+          body: {
+            startsAt: localInputToIso(specialStart),
+            endsAt: localInputToIso(specialEnd),
+            note: specialNote.trim() || undefined,
+          },
+        }),
+      "Could not add special opening hours",
+      "Special opening hours added.",
+    );
+    if (ok) {
+      setSpecialStart("");
+      setSpecialEnd("");
+      setSpecialNote("");
+      onChange();
+    }
+  }
+
+  async function submitClosure(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const ok = await addClosure.run(
+      () =>
+        request(`/venues/${venueId}/closures`, {
+          method: "POST",
+          body: {
+            startsAt: localInputToIso(closureStart),
+            endsAt: localInputToIso(closureEnd),
+            reason: closureReason.trim() || undefined,
+          },
+        }),
+      "Could not add the closure",
+      "Closure added. Organizers can no longer book during this time.",
+    );
+    if (ok) {
+      setClosureStart("");
+      setClosureEnd("");
+      setClosureReason("");
+      onChange();
+    }
+  }
+
+  function confirmRemove() {
+    if (!removing) return;
+    const path = removing.kind === "special" ? "special-hours" : "closures";
+    void remove
+      .run(
+        () => request(`/venues/${venueId}/${path}/${removing.id}`, { method: "DELETE" }),
+        "Could not remove this exception",
+        removing.kind === "special" ? "Special opening hours removed." : "Closure removed.",
+      )
+      .then((ok) => {
+        if (ok) {
+          setRemoving(null);
+          onChange();
+        }
+      });
+  }
+
+  return (
+    <>
+      <Card>
+        <SectionTitle>Special opening hours</SectionTitle>
+        <p className="mb-4 text-sm leading-6 text-muted">
+          Add extra bookable time outside the regular availability windows, such as a holiday opening. These hours cannot overlap each other.
+        </p>
+        <form onSubmit={submitSpecial} className="flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField label="From" name="specialFrom" type="datetime-local" required value={specialStart} onChange={(e) => setSpecialStart(e.target.value)} />
+            <TextField label="Until" name="specialUntil" type="datetime-local" required value={specialEnd} onChange={(e) => setSpecialEnd(e.target.value)} />
+          </div>
+          <TextField label="Note (optional)" name="specialNote" maxLength={200} value={specialNote} onChange={(e) => setSpecialNote(e.target.value)} placeholder="For example: Holiday opening hours" />
+          <div>
+            <Button type="submit" pending={addSpecial.pending}>
+              Add special hours
+            </Button>
+          </div>
+        </form>
+        {addSpecial.error ? <div className="mt-3"><ErrorState message={addSpecial.error} /></div> : null}
+        {specialHours.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-4 text-sm text-muted">No special opening hours yet.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line">
+            {specialHours.map((window) => (
+              <li key={window.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <span className="flex min-w-0 flex-wrap items-center gap-2 text-ink">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-accent" aria-hidden />
+                  <span>{formatRange(window.startsAt, window.endsAt)}</span>
+                  {window.note ? <span className="text-xs text-muted">· {window.note}</span> : null}
+                </span>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={remove.pending}
+                  onClick={() => setRemoving({ kind: "special", id: window.id, label: `${formatRange(window.startsAt, window.endsAt)} special opening hours` })}
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      <Card>
+        <SectionTitle>Closures</SectionTitle>
+        <p className="mb-4 text-sm leading-6 text-muted">
+          Block time off, such as maintenance or a private day. Closures override both regular availability and special opening hours.
+        </p>
+        <form onSubmit={submitClosure} className="flex flex-col gap-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField label="From" name="closureFrom" type="datetime-local" required value={closureStart} onChange={(e) => setClosureStart(e.target.value)} />
+            <TextField label="Until" name="closureUntil" type="datetime-local" required value={closureEnd} onChange={(e) => setClosureEnd(e.target.value)} />
+          </div>
+          <TextField label="Reason (optional)" name="closureReason" maxLength={200} value={closureReason} onChange={(e) => setClosureReason(e.target.value)} placeholder="For example: Annual maintenance" />
+          <div>
+            <Button type="submit" variant="danger" pending={addClosure.pending}>
+              Add closure
+            </Button>
+          </div>
+        </form>
+        {addClosure.error ? <div className="mt-3"><ErrorState message={addClosure.error} /></div> : null}
+        {closures.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-dashed border-line px-4 py-4 text-sm text-muted">No closures scheduled.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line">
+            {closures.map((closure) => (
+              <li key={closure.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
+                <span className="flex min-w-0 flex-wrap items-center gap-2 text-ink">
+                  <span className="h-2 w-2 shrink-0 rounded-full bg-danger" aria-hidden />
+                  <span>{formatRange(closure.startsAt, closure.endsAt)}</span>
+                  {closure.reason ? <span className="text-xs text-muted">· {closure.reason}</span> : null}
+                </span>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  disabled={remove.pending}
+                  onClick={() => setRemoving({ kind: "closure", id: closure.id, label: `${formatRange(closure.startsAt, closure.endsAt)} closure` })}
+                >
+                  Remove
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
+      {remove.error ? <ErrorState message={remove.error} /> : null}
+      <ConfirmDialog
+        open={removing !== null}
+        onClose={() => {
+          if (!remove.pending) setRemoving(null);
+        }}
+        title={removing?.kind === "special" ? "Remove these special opening hours?" : "Remove this closure?"}
+        message={
+          removing
+            ? removing.kind === "special"
+              ? `${removing.label} will no longer be bookable unless covered by regular availability.`
+              : `${removing.label} will stop blocking this venue, so organizers may be able to book it again.`
+            : ""
+        }
+        confirmLabel="Remove"
+        variant="danger"
+        pending={remove.pending}
+        onConfirm={confirmRemove}
+      />
+    </>
+  );
+}
+
 function VenueContent({ id }: { id: string }) {
   const { user, request } = useAuth();
   const router = useRouter();
   const { toast } = useToast();
   const venueQuery = useQuery<{ venue: Venue }>(`/venues/${id}`);
-  const scheduleQuery = useQuery<{ availability: Availability[]; busy: BusyBlock[] }>(`/venues/${id}/schedule`);
+  const scheduleQuery = useQuery<VenueScheduleData>(`/venues/${id}/schedule`);
   const [editing, setEditing] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const status = useAction();
@@ -187,9 +384,28 @@ function VenueContent({ id }: { id: string }) {
             ) : null}
             <Card>
               <SectionTitle>Availability</SectionTitle>
-              <Query query={scheduleQuery}>{(schedule) => <VenueTimeline availability={schedule.availability} busy={schedule.busy} />}</Query>
+              <Query query={scheduleQuery}>
+                {(schedule) => (
+                  <VenueTimeline
+                    availability={schedule.availability}
+                    specialHours={schedule.specialHours}
+                    closures={schedule.closures}
+                    busy={schedule.busy}
+                  />
+                )}
+              </Query>
             </Card>
-            {owner ? <AvailabilityManager venueId={id} windows={venue.availability ?? []} onChange={reloadAll} /> : null}
+            {owner ? (
+              <AvailabilityManager venueId={id} windows={venue.availability ?? []} onChange={reloadAll} />
+            ) : null}
+            {owner ? (
+              <VenueExceptions
+                venueId={id}
+                specialHours={venue.specialHours ?? []}
+                closures={venue.closures ?? []}
+                onChange={reloadAll}
+              />
+            ) : null}
 
             <ConfirmDialog
               open={deleteOpen}
