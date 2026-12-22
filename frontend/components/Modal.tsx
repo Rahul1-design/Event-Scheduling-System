@@ -54,7 +54,7 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         type="button"
         aria-label="Close dialog"
         onClick={onClose}
-        className="modal-overlay absolute inset-0 cursor-default bg-black/50 backdrop-blur-sm"
+        className="modal-overlay absolute inset-0 cursor-default bg-nav/50"
       />
       <div
         ref={panelRef}
@@ -62,14 +62,14 @@ export function Modal({ open, onClose, title, description, children, footer, siz
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`modal-panel relative flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-2xl border border-line bg-surface text-ink shadow-2xl outline-none ${sizes[size]}`}
+        className={`modal-panel relative flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-xl border border-line bg-surface text-ink shadow-xl outline-none ${sizes[size]}`}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
           <div>
-            <h2 id={titleId} className="font-display text-xl font-bold tracking-tight text-ink">
+            <h2 id={titleId} className="font-display text-xl leading-snug font-bold tracking-tight text-ink">
               {title}
             </h2>
-            {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
+            {description ? <p className="mt-1 text-base leading-6 text-muted">{description}</p> : null}
           </div>
           <button
             type="button"
@@ -128,7 +128,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="text-sm leading-6 text-body">{message}</p>
+      <p className="text-base leading-7 text-body">{message}</p>
     </Modal>
   );
 }

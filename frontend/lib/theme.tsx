@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 export type Theme = "light" | "dark";
 
@@ -12,63 +12,22 @@ type ThemeContextValue = {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function preferredTheme(): Theme {
-  if (typeof window === "undefined") return "light";
-  const stored = window.localStorage.getItem("theme");
-  if (stored === "light" || stored === "dark") return stored;
-  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-}
-
-function applyTheme(theme: Theme, animate: boolean) {
+function applyLightTheme() {
   const root = document.documentElement;
-  if (animate) {
-    root.classList.add("theme-transition");
-    window.setTimeout(() => root.classList.remove("theme-transition"), 320);
-  }
-  root.classList.toggle("dark", theme === "dark");
-  root.style.colorScheme = theme;
+  root.classList.remove("dark");
+  root.style.colorScheme = "light";
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("light");
+  const [theme] = useState<Theme>("light");
 
-  useEffect(() => {
-    const next = preferredTheme();
-    applyTheme(next, false);
-    const syncTimer = window.setTimeout(() => setThemeState(next), 0);
-
-    const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const onSystemChange = (event: MediaQueryListEvent) => {
-      const stored = window.localStorage.getItem("theme");
-      if (stored === "light" || stored === "dark") return;
-      const value: Theme = event.matches ? "dark" : "light";
-      setThemeState(value);
-      applyTheme(value, true);
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== "theme") return;
-      const value: Theme = event.newValue === "dark" ? "dark" : "light";
-      setThemeState(value);
-      applyTheme(value, true);
-    };
-    media.addEventListener("change", onSystemChange);
-    window.addEventListener("storage", onStorage);
-    return () => {
-      window.clearTimeout(syncTimer);
-      media.removeEventListener("change", onSystemChange);
-      window.removeEventListener("storage", onStorage);
-    };
-  }, []);
-
-  const setTheme = useCallback((next: Theme) => {
-    window.localStorage.setItem("theme", next);
-    setThemeState(next);
-    applyTheme(next, true);
+  const setTheme = useCallback(() => {
+    applyLightTheme();
   }, []);
 
   const toggleTheme = useCallback(() => {
-    setTheme(theme === "dark" ? "light" : "dark");
-  }, [setTheme, theme]);
+    setTheme();
+  }, [setTheme]);
 
   const value = useMemo(() => ({ theme, toggleTheme, setTheme }), [theme, toggleTheme, setTheme]);
 

@@ -2,8 +2,6 @@
 
 import { useSyncExternalStore } from "react";
 
-const LEGACY_KEY = "ambient-effects";
-
 function createEffectStore(key: string) {
   const changeEvent = `${key}-change`;
 
@@ -20,10 +18,7 @@ function createEffectStore(key: string) {
   }
 
   function getSnapshot() {
-    const value = window.localStorage.getItem(key);
-    if (value === "off") return false;
-    if (value === "on") return true;
-    return window.localStorage.getItem(LEGACY_KEY) !== "off";
+    return window.localStorage.getItem(key) === "on";
   }
 
   function setEnabled(enabled: boolean) {
@@ -35,7 +30,6 @@ function createEffectStore(key: string) {
 }
 
 const snowStore = createEffectStore("ambient-effects-snow");
-const leavesStore = createEffectStore("ambient-effects-leaves");
 
 function getServerSnapshot() {
   return false;
@@ -49,18 +43,6 @@ export function useSnowEnabled() {
   );
 }
 
-export function useLeavesEnabled() {
-  return useSyncExternalStore(
-    leavesStore.subscribe,
-    leavesStore.getSnapshot,
-    getServerSnapshot,
-  );
-}
-
 export function setSnowEnabled(enabled: boolean) {
   snowStore.setEnabled(enabled);
-}
-
-export function setLeavesEnabled(enabled: boolean) {
-  leavesStore.setEnabled(enabled);
 }

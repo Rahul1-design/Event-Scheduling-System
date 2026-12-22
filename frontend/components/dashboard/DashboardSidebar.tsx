@@ -4,7 +4,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Icon, type IconName } from "@/components/Icon";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import type { RoleName } from "@/lib/types";
 
 type NavItem = { href: string; label: string; icon: IconName };
@@ -51,6 +50,15 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
+function initials(name: string) {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase())
+    .join("");
+}
+
 export function DashboardSidebar({ role, userName }: { role: RoleName; userName: string }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
@@ -59,23 +67,25 @@ export function DashboardSidebar({ role, userName }: { role: RoleName; userName:
   return (
     <>
       <aside
-        className={`sticky top-24 hidden shrink-0 flex-col rounded-2xl border border-line bg-surface p-3 shadow-sm transition-[width] duration-300 lg:flex ${
-          collapsed ? "w-[4.6rem]" : "w-60"
+        aria-label="Dashboard sidebar"
+        className={`sticky top-24 hidden max-h-[calc(100vh-7rem)] shrink-0 flex-col overflow-y-auto rounded-xl border border-line bg-surface p-3 lg:flex ${
+          collapsed ? "w-[4.75rem]" : "w-64"
         }`}
       >
         <div className={`mb-3 flex items-center ${collapsed ? "justify-center" : "justify-between"} gap-2 px-1`}>
           {!collapsed ? (
             <div className="min-w-0">
-              <p className="text-[0.68rem] font-semibold tracking-[0.14em] text-muted uppercase">Workspace</p>
-              <p className="truncate text-sm font-semibold text-ink">{roleLabel[role]}</p>
+              <p className="text-sm font-semibold tracking-[0.08em] text-muted uppercase">Workspace</p>
+              <p className="truncate text-base font-semibold text-ink">{roleLabel[role]}</p>
             </div>
           ) : null}
           <button
             type="button"
             onClick={() => setCollapsed((current) => !current)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-pressed={collapsed}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-muted transition-colors hover:border-accent hover:bg-canvas hover:text-ink"
+            className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-line text-muted transition-colors hover:bg-canvas hover:text-ink"
           >
             <Icon name={collapsed ? "chevron-right" : "chevron-left"} className="h-4 w-4" />
           </button>
@@ -84,36 +94,59 @@ export function DashboardSidebar({ role, userName }: { role: RoleName; userName:
         <nav aria-label="Dashboard navigation" className="flex flex-col gap-1">
           {items.map((item) => {
             const active = isActive(pathname, item.href);
+            const isAccount = item.href === "/account";
             return (
-              <Link
+              <div
                 key={item.href}
-                href={item.href}
-                title={collapsed ? item.label : undefined}
-                aria-current={active ? "page" : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
-                  collapsed ? "justify-center px-0" : ""
-                } ${active ? "bg-accent-soft text-accent-strong" : "text-body hover:bg-canvas hover:text-ink"}`}
+                className={isAccount ? "mt-2 border-t border-line pt-2" : undefined}
               >
-                <Icon name={item.icon} className="h-[1.1rem] w-[1.1rem] shrink-0" />
-                {!collapsed ? <span className="truncate">{item.label}</span> : null}
-              </Link>
+                <Link
+                  href={item.href}
+                  title={collapsed ? item.label : undefined}
+                  aria-current={active ? "page" : undefined}
+                  className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-base transition-colors ${
+                    collapsed ? "justify-center px-0" : ""
+                  } ${
+                    active
+                      ? "bg-canvas font-semibold text-ink before:absolute before:inset-y-2 before:left-0 before:w-1 before:rounded-r-full before:bg-accent before:content-['']"
+                      : "font-medium text-body hover:bg-canvas/70 hover:text-ink"
+                  }`}
+                >
+                  <Icon
+                    name={item.icon}
+                    className={`h-[1.1rem] w-[1.1rem] shrink-0 ${active ? "text-accent-strong" : "text-muted"}`}
+                  />
+                  {!collapsed ? <span className="truncate">{item.label}</span> : null}
+                </Link>
+              </div>
             );
           })}
         </nav>
 
-        <div className={`mt-4 border-t border-line pt-3 ${collapsed ? "flex flex-col items-center gap-2" : "flex items-center justify-between gap-2"}`}>
-          {!collapsed ? (
-            <div className="min-w-0 px-1">
-              <p className="truncate text-xs font-medium text-ink">{userName}</p>
-              <p className="text-[0.68rem] text-muted">Signed in</p>
+        <div className="mt-4 border-t border-line pt-3">
+          {collapsed ? (
+            <span
+              title={userName}
+              className="mx-auto flex h-9 w-9 items-center justify-center rounded-lg bg-canvas text-sm font-bold text-ink"
+            >
+              {initials(userName)}
+            </span>
+          ) : (
+            <div className="flex items-center gap-2.5 px-1">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-canvas text-sm font-bold text-ink">
+                {initials(userName)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-ink">{userName}</p>
+                <p className="text-sm text-muted">Signed in</p>
+              </div>
             </div>
-          ) : null}
-          <ThemeToggle variant="surface" />
+          )}
         </div>
       </aside>
 
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 lg:hidden">
-        <nav aria-label="Dashboard navigation" className="flex items-center gap-1.5">
+      <div className="hidden items-center overflow-x-auto rounded-xl border border-line bg-surface p-1.5 md:flex lg:hidden">
+        <nav aria-label="Dashboard navigation" className="flex items-center gap-1">
           {items.map((item) => {
             const active = isActive(pathname, item.href);
             return (
@@ -121,19 +154,21 @@ export function DashboardSidebar({ role, userName }: { role: RoleName; userName:
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-base transition-colors ${
                   active
-                    ? "border-primary bg-accent-soft text-accent-strong"
-                    : "border-line bg-surface text-body hover:border-accent"
+                    ? "border-line bg-canvas font-semibold text-ink"
+                    : "border-transparent font-medium text-body hover:bg-canvas/70 hover:text-ink"
                 }`}
               >
-                <Icon name={item.icon} className="h-3.5 w-3.5" />
+                <Icon
+                  name={item.icon}
+                  className={`h-4 w-4 shrink-0 ${active ? "text-accent-strong" : "text-muted"}`}
+                />
                 {item.label}
               </Link>
             );
           })}
         </nav>
-        <ThemeToggle variant="surface" className="shrink-0" />
       </div>
     </>
   );

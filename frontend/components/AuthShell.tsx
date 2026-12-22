@@ -16,29 +16,25 @@ const points = [
 
 export function AuthShell({ title, description, children, footer }: AuthShellProps) {
   return (
-    <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl lg:grid-cols-[0.92fr_1.08fr]">
-      <aside className="relative hidden flex-col justify-between overflow-hidden bg-nav p-10 text-nav-text lg:flex">
-        <div aria-hidden className="app-grid-bg absolute inset-0 opacity-20" />
-        <div aria-hidden className="absolute -top-20 -right-20 h-60 w-60 rounded-full bg-accent/25 blur-3xl" />
-        <div aria-hidden className="absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-gold/15 blur-3xl" />
-
-        <div className="relative flex items-center gap-2.5 font-display text-xl font-bold tracking-tight">
+    <div className="mx-auto grid w-full max-w-5xl overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--app-shadow)] lg:grid-cols-[0.92fr_1.08fr]">
+      <aside className="flex flex-col justify-between bg-nav p-10 text-nav-text lg:flex">
+        <div className="flex items-center gap-2.5 font-display text-xl font-bold tracking-tight">
           <span className="mark" aria-hidden />
-          Event Scheduling
+          Aangan
         </div>
 
-        <div className="relative flex flex-col gap-7 py-10">
+        <div className="flex flex-col gap-7 py-10">
           <div>
-            <p className="font-display text-4xl leading-[1.05] font-bold">
+            <p className="font-display text-[2.5rem] leading-[1.08] font-bold">
               Plan the day.
               <br />
-              <span className="text-gold">Fill the hall.</span>
+              <span className="text-frost">Fill the hall.</span>
             </p>
-            <p className="mt-4 max-w-xs text-sm leading-6 text-nav-muted">
+            <p className="mt-4 max-w-xs text-base leading-7 text-nav-muted">
               One calm workspace for venue teams, organizers, and attendees.
             </p>
           </div>
-          <ul className="flex flex-col gap-3.5 text-[0.95rem] text-nav-text/85">
+          <ul className="flex flex-col gap-3.5 text-base leading-6 text-nav-text/85">
             {points.map((point) => (
               <li key={point.text} className="flex items-start gap-3">
                 <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-white/10 text-frost">
@@ -50,19 +46,19 @@ export function AuthShell({ title, description, children, footer }: AuthShellPro
           </ul>
         </div>
 
-        <div className="relative flex items-center gap-2 text-xs text-nav-muted">
+        <div className="flex items-center gap-2 text-sm text-nav-muted">
           <span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden />
           Conflict-free scheduling, built in
         </div>
       </aside>
 
       <section className="flex flex-col gap-6 p-6 sm:p-10">
-        <header className="flex flex-col gap-1.5">
-          <h1 className="font-display text-3xl font-bold tracking-tight text-ink sm:text-4xl">{title}</h1>
-          <p className="text-muted">{description}</p>
+        <header className="flex flex-col gap-2">
+          <h1 className="font-display text-[2rem] leading-[1.15] font-bold tracking-tight text-ink sm:text-[2.5rem]">{title}</h1>
+          <p className="text-[1.0625rem] leading-7 text-muted">{description}</p>
         </header>
         {children}
-        {footer ? <div className="border-t border-line pt-5 text-sm text-body">{footer}</div> : null}
+        {footer ? <div className="border-t border-line pt-5 text-base text-body">{footer}</div> : null}
       </section>
     </div>
   );
