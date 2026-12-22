@@ -4,18 +4,18 @@ import { useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttr
 import { Icon } from "./Icon";
 
 const control =
-  "w-full rounded-lg border border-line bg-surface px-3 text-ink placeholder:text-muted/70 outline-none transition-all duration-200 focus:border-accent focus:ring-4 focus:ring-accent/15 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted";
+  "w-full rounded-lg border border-line bg-surface px-3.5 text-base text-ink placeholder:text-muted/75 outline-none transition-colors duration-150 focus:border-primary focus:ring-4 focus:ring-primary/15 disabled:cursor-not-allowed disabled:bg-canvas disabled:text-muted aria-invalid:border-danger aria-invalid:ring-danger/15";
 
 type FieldShellProps = { label: string; hint?: string; children: ReactNode; htmlFor?: string };
 
 function FieldShell({ label, hint, children, htmlFor }: FieldShellProps) {
   return (
-    <div className="flex flex-col gap-1.5 text-sm">
-      <label htmlFor={htmlFor} className="font-medium text-ink">
+    <div className="flex flex-col gap-2 text-base">
+      <label htmlFor={htmlFor} className="text-base font-medium text-ink">
         {label}
       </label>
       {children}
-      {hint ? <p className="text-xs leading-5 text-muted">{hint}</p> : null}
+      {hint ? <p className="text-sm leading-6 text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -50,7 +50,7 @@ export function PasswordField({ label, hint, id, className = "", ...props }: Pas
           onClick={() => setVisible((current) => !current)}
           aria-label={visible ? "Hide password" : "Show password"}
           title={visible ? "Hide password" : "Show password"}
-          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted transition-colors hover:text-ink"
+          className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-lg text-muted transition-colors hover:bg-canvas hover:text-ink"
         >
           <Icon name={visible ? "eye-off" : "eye"} className="h-[1.1rem] w-[1.1rem]" />
         </button>
@@ -65,7 +65,7 @@ export function TextAreaField({ label, hint, id, className = "", ...props }: Tex
   const fieldId = id ?? props.name;
   return (
     <FieldShell label={label} hint={hint} htmlFor={fieldId}>
-      <textarea {...props} id={fieldId} className={`min-h-24 py-2.5 ${control} ${className}`} />
+      <textarea {...props} id={fieldId} className={`min-h-28 py-3 ${control} ${className}`} />
     </FieldShell>
   );
 }
@@ -77,7 +77,7 @@ export function SelectField({ label, hint, id, className = "", children, ...prop
   return (
     <FieldShell label={label} hint={hint} htmlFor={fieldId}>
       <div className="relative">
-        <select {...props} id={fieldId} className={`h-11 appearance-none pr-9 ${control} ${className}`}>
+        <select {...props} id={fieldId} className={`h-11 appearance-none pr-10 ${control} ${className}`}>
           {children}
         </select>
         <Icon

@@ -61,7 +61,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={item.id}
             role={item.variant === "error" ? "alert" : "status"}
-            className={`toast-item pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border p-3.5 text-sm shadow-xl ${styles[item.variant]}`}
+            className={`toast-item pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-xl border p-3.5 text-base shadow-lg ${styles[item.variant]}`}
           >
             <span className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${iconStyles[item.variant]}`}>
               <Icon name={icons[item.variant]} className="h-4 w-4" />

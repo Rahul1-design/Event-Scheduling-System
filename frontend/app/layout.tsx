@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { Archivo_Narrow, Source_Sans_3 } from "next/font/google";
+import { Atkinson_Hyperlegible_Next, Schibsted_Grotesk } from "next/font/google";
 import { AmbientEffects } from "@/components/AmbientEffects";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SmoothScroll } from "@/components/SmoothScroll";
@@ -9,33 +9,34 @@ import { ThemeProvider } from "@/lib/theme";
 import { ToastProvider } from "@/lib/toast";
 import "./globals.css";
 
-const sourceSans = Source_Sans_3({
-  variable: "--font-source-sans",
+const atkinson = Atkinson_Hyperlegible_Next({
+  variable: "--font-atkinson",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const archivoNarrow = Archivo_Narrow({
-  variable: "--font-archivo-narrow",
+const schibsted = Schibsted_Grotesk({
+  variable: "--font-schibsted",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Event Scheduling System",
-  description: "Schedule venues, events, bookings, and e-tickets.",
+  title: "Aangan",
+  description: "Find venues, schedule events, manage bookings, and issue e-tickets.",
+  icons: {
+    icon: { url: "/brand%20name.png", type: "image/png" },
+    shortcut: "/brand%20name.png",
+    apple: "/brand%20name.png",
+  },
 };
-
-const themeScript = `(function(){try{var stored=localStorage.getItem("theme");var dark=stored?stored==="dark":window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.classList.toggle("dark",dark);document.documentElement.style.colorScheme=dark?"dark":"light";}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html
       lang="en"
-      suppressHydrationWarning
-      className={`${sourceSans.variable} ${archivoNarrow.variable} h-full antialiased`}
+      className={`${atkinson.variable} ${schibsted.variable} h-full antialiased`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body className="min-h-full">
         <SmoothScroll />
         <AmbientEffects />
@@ -48,13 +49,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               >
                 Skip to content
               </a>
-              <Suspense
-                fallback={<div className="site-header h-14" />}
-              >
+              <Suspense fallback={<div className="site-header h-[4.5rem]" />}>
                 <SiteHeader />
               </Suspense>
 
-              <main id="main-content" className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+              <main id="main-content" className="relative z-10 mx-auto w-full max-w-7xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8">
                 {children}
               </main>
             </ToastProvider>

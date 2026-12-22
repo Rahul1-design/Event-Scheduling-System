@@ -2,10 +2,10 @@ type Tone = "neutral" | "accent" | "ok" | "caution" | "danger";
 
 const tones: Record<Tone, string> = {
   neutral: "bg-canvas text-muted border-line",
-  accent: "bg-accent-soft text-accent-strong border-accent/30",
-  ok: "bg-ok-soft text-ok border-ok/30",
-  caution: "bg-caution-soft text-caution border-caution/30",
-  danger: "bg-danger-soft text-danger border-danger/30",
+  accent: "bg-accent-soft text-accent-strong border-accent/25",
+  ok: "bg-ok-soft text-ok border-ok/25",
+  caution: "bg-caution-soft text-caution border-caution/25",
+  danger: "bg-danger-soft text-danger border-danger/25",
 };
 
 const dotTones: Record<Tone, string> = {
@@ -44,8 +44,8 @@ const labels: Record<string, { label: string; tone: Tone }> = {
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const entry = labels[status] ?? { label: status, tone: "neutral" as Tone };
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold ${tones[entry.tone]}`}>
-      <span className={`h-1.5 w-1.5 rounded-full ${dotTones[entry.tone]}`} aria-hidden />
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-sm font-medium ${tones[entry.tone]}`}>
+      <span className={`h-2 w-2 rounded-full ${dotTones[entry.tone]}`} aria-hidden />
       {label ?? entry.label}
     </span>
   );
